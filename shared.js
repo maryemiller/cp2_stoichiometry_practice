@@ -611,6 +611,7 @@ function drawZigzag(work, calc) {
 
 /* Answer buttons for one question. A wrong pick is marked, and can be changed. */
 function drawChoices(area, question, onRight, onMiss) {
+  area.classList.toggle("wide", Boolean(question.wide)); // one long answer on each line
   area.replaceChildren(...question.options.map((option) => {
     const button = element("button", "choice", option);
     button.type = "button";
@@ -630,7 +631,7 @@ function drawChoices(area, question, onRight, onMiss) {
 /* The number typed in a box, or NaN. */
 function readNumber(box) {
   const text = box.value.replace(/[\s,]/g, "").replace(/[−–]/, "-");
-  return /^-?(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
+  return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
 }
 
 /* A box for a calculator answer, with a second box for the power of 10 when needed. */

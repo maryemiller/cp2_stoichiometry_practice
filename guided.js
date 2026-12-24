@@ -61,7 +61,7 @@ function drawMath() {
 function drawQuestion() {
   const question = questions[position];
   const lookingBack = position < furthest;
-  $("step").textContent = question.step ? `Step ${question.step} of 9${question.reactant ? ` for ${question.reactant}` : ""}: ${question.title}` : question.title;
+  $("step").textContent = question.step ? `Step ${question.step} of ${$("progress").max}${question.reactant ? ` for ${question.reactant}` : ""}: ${question.title}` : question.title;
   $("progress").hidden = !question.step;
   $("progress").value = question.step || 0;
   $("ask").textContent = question.ask;

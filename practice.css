@@ -194,6 +194,34 @@
 .phet { margin: 0 0 1rem; color: #fff; font-weight: 600; }
 .phet a { color: var(--gold); }
 
+/* Energy equation: the list of variables on the left, the algebra on the right */
+#sheet { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1rem; margin: 1rem 0; padding: 1rem; border-radius: .5rem; background: #eef4fc; font-weight: 700; }
+#variables { display: grid; align-content: start; gap: .5rem; margin: 0; }
+#variables div { display: flex; align-items: baseline; gap: .5rem; padding: .25rem .5rem; border-radius: .375rem; }
+#variables dt { flex: none; min-width: 2.75rem; color: var(--navy); }
+#variables dd { flex: 1; margin: 0; border-bottom: 2px solid #8792a8; }
+#lines { display: grid; align-content: start; justify-items: center; gap: .5rem; padding-left: 1rem; border-left: 2px solid #c3cad8; font-size: 1.25rem; }
+#lines p { margin: 0; padding: .25rem .5rem; border-radius: .375rem; text-align: center; }
+#lines .formula-line { color: var(--navy); }
+#sheet .active { background: #ffe58a; outline: 3px solid #b58100; outline-offset: -1px; }
+#sheet sub { font-size: .7em; line-height: 0; }
+.x { padding: 0 .25rem; border-radius: .25rem; background: #e6d6fa; color: #5b21b6; }
+.attached { padding: 0 .25rem; border-radius: .25rem; background: #ffd9c7; }
+.fraction-line { display: flex; align-items: center; gap: .5rem; }
+.divided { display: grid; justify-items: center; white-space: nowrap; }
+.divide-by { justify-self: stretch; padding: .125rem .25rem 0; border-top: 3px solid var(--ink); text-align: center; }
+.boxed { padding: .125rem .5rem; border: 2px solid var(--ink); border-radius: .25rem; background: #fff; white-space: nowrap; }
+#answers.wide { grid-template-columns: 1fr; }
+.match-form { display: grid; justify-items: start; gap: .75rem; margin-top: 1rem; }
+.match-row { display: grid; grid-template-columns: 3rem auto auto; align-items: center; gap: .5rem; font-weight: 700; }
+.match-row input { width: 9rem; min-height: 2.75rem; padding: .25rem .5rem; border: 2px solid #59657c; border-radius: .375rem; }
+.match-row select { min-width: 9rem; max-width: 11rem; }
+.match-row input.wrong, #work-area .number-form input.wrong { border-color: #b58100; background: #ffe58a; }
+.equation-form { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.equation-form label { display: grid; justify-items: center; gap: .25rem; color: var(--navy); font-weight: 700; }
+.equation-form .sign { line-height: 2.75rem; }
+#work-area form > .choice { margin-top: 1rem; }
+
 /* Small screens: get to the problem faster. */
 @media (max-width: 79.99rem) { .practice .art-top { display: none; } .practice .welcome { padding-top: 1rem; } }
 @media (max-width: 36rem) {
@@ -205,6 +233,8 @@
   #table tbody th, #table tbody td { white-space: normal; }
   #table input { width: 3.75rem; }
   #balance { font-size: 1.0625rem; }
+  #sheet { grid-template-columns: 1fr; }
+  #lines { padding: .75rem 0 0; border-top: 2px solid #c3cad8; border-left: 0; }
   .side { padding: 2.5rem .25rem .5rem; }
   .side-formulas { gap: 1.5rem .25rem; }
   .side .sign { font-size: 1.125rem; }
