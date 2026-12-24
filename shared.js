@@ -129,7 +129,7 @@ function buildQuestions(problem) {
   // Step 3: given over 1
   questions.push({
     step: 3, title: "Put the given over 1",
-    ask: "What goes on top of the first bar?",
+    ask: "What goes on top of the first fraction bar?",
     key: "0-top", slot: "0-top",
     right: givenText(first),
     options: choices(givenText(first), ["1", label(last), givenText(last)]),
@@ -139,16 +139,16 @@ function buildQuestions(problem) {
     done: (s) => { s.units["0-top"] = true; s.numbers["0-top"] = true; },
   }, {
     step: 3, title: "Put the given over 1",
-    ask: "What goes on the bottom of the first bar?",
+    ask: "What goes on the bottom of the first fraction bar?",
     key: "0-bottom", slot: "0-bottom",
     right: "1",
     // The most common mistakes: 1 with a unit, or the given again
     options: choices("1", [`1 ${label(last)}`, `1 ${label(first)}`, givenText(first)]),
     hint: (choice) => choice === givenText(first)
       ? "The given is already on the top. What do we put it over?"
-      : "The number is right. Does the bottom of the first bar need units?",
-    strongHint: "The bottom of the first bar is always just 1. It has no units.",
-    because: "The bottom of the first bar is always just 1. It has no units.",
+      : "The number is right. Does the bottom of the first fraction bar need units?",
+    strongHint: "The bottom of the first fraction bar is always just 1. It has no units.",
+    because: "The bottom of the first fraction bar is always just 1. It has no units.",
     done: (s) => { s.numbers["0-bottom"] = true; },
   });
 
@@ -159,19 +159,19 @@ function buildQuestions(problem) {
     const up = path[n];
     questions.push({
       step: 4, title: "Fill in the units",
-      ask: "Zigzag! What unit goes on the bottom of this bar?",
+      ask: "Zigzag! What unit goes on the bottom of this fraction bar?",
       key: `${n}-bottom-unit`, slot: `${n}-bottom`,
       right: label(down),
       options: unitOptions(down, [up, ...path]),
       hint: (choice) => choice === label(up)
         ? "That one goes on top. The bottom comes first."
-        : "Look at the top of the bar before this one. That unit zigzags down.",
-      strongHint: `${label(down)} is on top of the bar before this one. Zigzag it down to the bottom.`,
-      because: "It zigzags down from the bar before this one.",
+        : "Look at the top of the fraction bar before this one. That unit zigzags down.",
+      strongHint: `${label(down)} is on top of the fraction bar before this one. Zigzag it down to the bottom.`,
+      because: "It zigzags down from the fraction bar before this one.",
       done: (s) => { s.units[`${n}-bottom`] = true; },
     }, {
       step: 4, title: "Fill in the units",
-      ask: "What unit goes on top of this bar?",
+      ask: "What unit goes on top of this fraction bar?",
       key: `${n}-top-unit`, slot: `${n}-top`,
       right: label(up),
       options: unitOptions(up, [down, ...path]),
@@ -188,7 +188,7 @@ function buildQuestions(problem) {
   bars.forEach((bar, index) => {
     const heading = index === 0
       ? { step: 5, title: "Match numbers to the units" }
-      : { step: 6, title: "Do it again for the next bar" };
+      : { step: 6, title: "Do it again for the next fraction bar" };
     const talk = bar.use === "ratio"
       ? ratioQuestions(bar, index + 1, path)
       : bigNumberQuestions(bar, index + 1, path);
@@ -232,7 +232,7 @@ function buildQuestions(problem) {
     key: "answer", slot: "answer",
     right: label(last),
     options: unitOptions(last, path),
-    hint: () => "Follow the zigzag to the end. What unit is on top of the last bar?",
+    hint: () => "Follow the zigzag to the end. What unit is on top of the last fraction bar?",
     strongHint: `Look at the unknown. It is ${label(last)}.`,
     because: "It is the last unit in the pathway.",
     done: (s) => { s.finished = true; },
@@ -262,7 +262,7 @@ function bigNumberQuestions(bar, n, path) {
     right: isMass ? NUMBER_NAMES[0] : NUMBER_NAMES[1],
     options: NUMBER_NAMES,
     hint: (choice) => choice === "Coefficients"
-      ? "We use coefficients when both units are moles. Look at the units in the yellow bar."
+      ? "We use coefficients when both units are moles. Look at the units in the yellow fraction bar."
       : `Find ${unit} and mol on your map. What is in the box between them?`,
     strongHint: `${WORDS[unit][0].toUpperCase()}${WORDS[unit].slice(1)} and moles means ${name}.`,
     because: fact,
@@ -273,7 +273,7 @@ function bigNumberQuestions(bar, n, path) {
     key: `${n}-where`, slot: `${n}-bar`,
     right: `On the ${place}`,
     options: ["On the top", "On the bottom"],
-    hint: () => `${rule} Find the ${WORDS[unit]} in the yellow bar.`,
+    hint: () => `${rule} Find the ${WORDS[unit]} in the yellow fraction bar.`,
     strongHint: `${WORDS[unit][0].toUpperCase()}${WORDS[unit].slice(1)} (${unit}) is on the ${place}.`,
     because: `${big} goes on the ${place}.`,
     done: (s) => { s.numbers[`${n}-${place}`] = true; },
@@ -301,7 +301,7 @@ function bigNumberQuestions(bar, n, path) {
     strongHint: isMass
       ? `${big} g is the mass of 1 mol of ${other[1]}.`
       : `${big} mc is the same as 1 mol.`,
-    because: "In this bar, moles gets a 1.",
+    because: "In this fraction bar, moles gets a 1.",
     done: (s) => { s.numbers[`${n}-${otherPlace}`] = true; },
   }];
 }
@@ -331,7 +331,7 @@ function ratioQuestions(bar, n, path) {
     slot: `${n}-bar`,
     right: NUMBER_NAMES[2],
     options: NUMBER_NAMES,
-    hint: () => "Look at the yellow bar. It has 2 different chemicals. What do we use to switch chemicals?",
+    hint: () => "Look at the yellow fraction bar. It has 2 different chemicals. What do we use to switch chemicals?",
     strongHint: "Moles and moles means coefficients.",
     because: "Moles and moles means coefficients.",
     done: () => {},
@@ -471,7 +471,7 @@ function drawBars(active) {
   }
 }
 
-/* A line from the top of each bar down to the same unit on the next bar. */
+/* A line from the top of each bar down to the same unit on the next fraction bar. */
 function drawZigzag() {
   const svg = $("zigzag");
   const frame = $("bars-inner").getBoundingClientRect();

@@ -169,7 +169,7 @@ function dropDown(id, name, options) {
 
 function drawBarsTask() {
   if (stage === "units") setTask(2, "Put the given over 1. Then place all the units.", "The units zigzag! We will do the other numbers next.");
-  else setTask(3, "Now match the numbers to the units.", "Look at the units in each bar. What number do you need?");
+  else setTask(3, "Now match the numbers to the units.", "Look at the units in each fraction bar. What number do you need?");
   const toFill = new Set(spots().map(({ id }) => id));
   const masses = Object.values(problem.molarMasses);
   const numbers = [...new Set([1, 2, 3, 4, problem.given, ...masses, 6.02e23])].sort((a, b) => a - b).map(show);
@@ -179,15 +179,15 @@ function drawBarsTask() {
   problem.path.forEach((_, n) => {
     if (n > 0) row.append(element("span", "sign", "×"));
     const bar = element("fieldset", "fill-bar");
-    bar.append(element("legend", "", `Bar ${n + 1}`));
+    bar.append(element("legend", "", `Fraction Bar ${n + 1}`));
     for (const place of ["top", "bottom"]) {
       const line = element("div", "fill-line");
       const number = `${n}-${place}-number`;
       const unit = `${n}-${place}-unit`;
-      if (toFill.has(number)) line.append(dropDown(number, `Bar ${n + 1} ${place} number`, numbers));
+      if (toFill.has(number)) line.append(dropDown(number, `Fraction Bar ${n + 1} ${place} number`, numbers));
       else if (n === 0) line.append(element("span", "number", place === "top" ? show(problem.given) : "1"));
       if (toFill.has(unit)) {
-        line.append(dropDown(unit, `Bar ${n + 1} ${place} unit`, units));
+        line.append(dropDown(unit, `Fraction Bar ${n + 1} ${place} unit`, units));
       } else if (stage === "numbers" && (n > 0 || place === "top")) {
         const i = place === "top" ? n : n - 1;
         line.append(element("span", `unit color-${i}`, label(problem.path[i])));
@@ -277,7 +277,7 @@ function openHelp(list, onDone) {
   const [first, ...rest] = list;
   let helpMisses = 0;
   $("help").hidden = false;
-  $("help-ask").textContent = first.ask.replace("this bar", barName(first)).replace("This fraction bar", capital(barName(first)));
+  $("help-ask").textContent = first.ask.replace(/this fraction bar/i, barName(first));
   $("help-tip").textContent = first.tip || "";
   $("help-tip").hidden = !first.tip;
   $("help-hint").textContent = "";
@@ -292,15 +292,14 @@ function openHelp(list, onDone) {
   }, (choice) => {
     helpMisses += 1;
     $("help-hint").textContent = `Not yet. ${helpMisses === 1 ? first.hint(choice) : first.strongHint}`
-      .replace("in the yellow bar", `in ${barName(first)}`).replace("the yellow bar", barName(first));
+      .replace("the yellow fraction bar", barName(first));
   });
 }
 
-/* Guided practice points at a yellow bar. Here the bars have numbers instead. */
+/* Guided practice points at a yellow fraction bar. Here they have numbers instead. */
 function barName({ slot }) {
-  return slot && slot !== "answer" ? `bar ${Number(slot.split("-")[0]) + 1}` : "this bar";
+  return slot && slot !== "answer" ? `Fraction Bar ${Number(slot.split("-")[0]) + 1}` : "this fraction bar";
 }
-const capital = (text) => text[0].toUpperCase() + text.slice(1);
 
 function closeHelp() {
   $("help").hidden = true;
