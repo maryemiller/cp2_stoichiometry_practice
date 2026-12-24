@@ -92,7 +92,7 @@ const SITE_CHAPTERS = [
     page: "ch10.html", number: "Chapter 10", name: "Energy",
     words: "heat thermochemistry",
     vocab: "chapter-10-flashcards.html",
-    vocabWords: "energy, potential energy, law of conservation of energy, energy spread, heat, temperature, calorie, joule, specific heat capacity, calorimeter, enthalpy, thermodynamics, system, surroundings, endothermic process, first law of thermodynamics, second law of thermodynamics",
+    vocabWords: "energy, potential energy, law of conservation of energy, energy spread, heat, temperature, calorie, joule, specific heat capacity, calorimeter, enthalpy, thermodynamics, system, surroundings, endothermic process, exothermic process, first law of thermodynamics, second law of thermodynamics",
     topics: [
       ["Energy Equation", "chapter-10-energy", "q = mct heat specific heat temperature change joules calories"],
       ["Enthalpy", "chapter-10", "delta h heat released absorbed exothermic endothermic kj"],

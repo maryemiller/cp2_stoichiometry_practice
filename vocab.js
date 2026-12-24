@@ -24,6 +24,7 @@ const VOCAB = {
       ["system", "The part of the universe we are focusing on"],
       ["surroundings", "Everything in the universe outside the system"],
       ["endothermic process", "Heat flows into the system from the surroundings"],
+      ["exothermic process", "Heat flows out of the system into the surroundings"],
       ["first law of thermodynamics", "The total energy of the universe stays the same"],
       ["second law of thermodynamics", "The disorder (entropy) of the universe is always increasing"],
     ],
