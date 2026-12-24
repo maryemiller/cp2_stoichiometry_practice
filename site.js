@@ -96,6 +96,7 @@
     });
     return [
       entry("chapter", chapter.name, chapter.words, [["Open", chapter.page]]),
+      ...(chapter.vocab ? [entry("vocab", "Flashcards", `${chapter.vocabWords} vocabulary words definitions study cards`, [["Study", chapter.vocab]])] : []),
       ...chapter.topics.map(({ name, words, guided, independent }) => entry("practice", name, `${words} guided independent problems`,
         [...(guided ? [["Guided", guided]] : []), ["Independent", independent]])),
       ...chapter.games.map(({ name, words, page }) => entry("game", name, `${words} games play`, [["Play", page]])),
@@ -128,7 +129,7 @@
       .map(({ entry }) => entry);
   };
 
-  const KINDS = { chapter: "Chapter", practice: "Practice", game: "Game" };
+  const KINDS = { chapter: "Chapter", vocab: "Vocab", practice: "Practice", game: "Game" };
 
   /* Fills in a search box: <input type="search"> and the results under it. */
   const searchBox = (id, label) => {
@@ -212,6 +213,7 @@
       ...(items.length ? [make("ul", {}, ...items.map(([name, page]) => make("li", {}, make("a", { href: page }, name))))] : []));
     const list = make("ul", { id: "side-list", class: "side-list" },
       group("Reminders", "#reminders", []),
+      ...(chapter.vocab ? [group("Vocab", "#vocab", [["Flashcards", chapter.vocab]])] : []),
       ...chapter.topics.map(({ name, guided, independent }) => group(name, null,
         [...(guided ? [["Guided Practice", guided]] : []), ["Independent Practice", independent]])),
       group("Games", "#games", chapter.games.map(({ name, page }) => [name, page])));

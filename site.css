@@ -124,6 +124,39 @@ html { scroll-padding-top: 5rem; }
   .game-list strong { font-size: 1.125rem; }
 }
 
+#vocab { margin-top: 2.5rem; }
+
+/* ---------- Flashcards ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chip { min-height: 2.75rem; padding: .25rem 1rem; border: 2px solid var(--line); border-radius: 2rem; background: #fff; color: var(--navy); font: inherit; cursor: pointer; }
+.chip:hover { border-color: var(--navy); }
+.chip[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); color: #fff; }
+.chip-name { margin: 0 0 .5rem; color: var(--soft); font-weight: 600; }
+.sides-line { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin: 1rem 0 1.25rem; padding-bottom: 1.25rem; border-bottom: 2px solid #dbe4f1; }
+.sides-line .chip-name { margin: 0; }
+#flashcard { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; gap: .5rem; width: 100%; min-height: 17rem; margin: 1.25rem 0 1rem; padding: 1.125rem 1.25rem; border: 3px solid var(--navy); border-radius: 1rem; box-shadow: .375rem .375rem 0 var(--gold); font: inherit; line-height: 1.35; text-align: center; cursor: pointer; }
+#flashcard.word { background: var(--navy); color: #fff; }
+#flashcard.definition { background: #fff; color: var(--ink); }
+.side-name { color: var(--soft); font-size: 1rem; font-weight: 600; }
+.word .side-name, .word .side-tip { color: #d5e3f8; }
+.side-text { max-width: 32rem; font-size: clamp(1.375rem, 4.5vw, 1.75rem); font-weight: 700; }
+.definition .side-text { font-size: clamp(1.25rem, 4vw, 1.5rem); font-weight: 600; }
+.side-tip { color: var(--soft); font-size: 1rem; font-weight: 400; }
+#flip-tip { display: grid; place-content: center; min-height: 3.5rem; margin: 0; color: var(--soft); text-align: center; }
+#know { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+#know button { min-height: 3.5rem; border: 2px solid var(--navy); border-radius: .5rem; color: var(--ink); font: inherit; font-size: 1.1875rem; font-weight: 700; cursor: pointer; }
+#learning { background: #ffd9c9; }
+#got-it { background: #dcf5dc; }
+#know button:hover { box-shadow: 0 0 0 2px var(--navy); }
+#all-words { margin-top: 1.25rem; }
+#all-words summary { color: var(--navy); font-size: 1.1875rem; font-weight: 700; cursor: pointer; }
+#word-list h3 { margin: 1.5rem 0 .25rem; font-size: 1.1875rem; }
+#word-list dl { margin: 0; }
+#word-list dl div { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 0 1rem; padding: .5rem 0; border-top: 1px solid #dbe4f1; }
+#word-list dt { font-weight: 700; }
+#word-list dd { margin: 0; }
+@media (max-width: 36rem) { #word-list dl div { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---------- Home page ---------- */
 .home main { max-width: 77rem; padding: 2.5rem 1.5rem 3rem; }
 .home #find { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 9rem; align-items: center; gap: 2rem; }
