@@ -1,5 +1,5 @@
 /*
-  Chapter 5: the elements, the polyatomic ions, and the rules for names and formulas.
+  Chapters 3, 4 and 5: the elements, the polyatomic ions, and the rules for names and formulas.
   Used by the practice pages (naming.js) and the Chapter 5 games.
 */
 
@@ -58,6 +58,7 @@ const withCharge = (symbol, n, sign) => `${IONS[symbol] ? `(${symbol})` : symbol
   Works out everything about a compound.
     Type 1     compound("Ca", "Cl")
     Ammonium   compound("NH₄", "Cl")          acts like Type 1
+    Carbon     compound("C", "Cl")            Chapter 4 only: carbon is 4+ and criss crosses
     Type 2     compound("Fe", "Br", 3)        3 is the charge of the metal
     Type 3     compound("P", "Br", [2, 6])    how many of each
     Acid       compound("H", "Cl")
@@ -84,6 +85,8 @@ function compound(first, second, extra) {
       type: 1, firstName: "ammonium", firstCharge: 1, words: ["ammonium", nonmetalIde],
       firstWhy: "NH₄ is ammonium. Ammonium acts like Type 1.",
     });
+  } else if (first === "C") {
+    Object.assign(each, { type: 1, firstName: "carbon", firstCharge: 4, words: ["carbon", nonmetalIde], firstWhy: "" });
   } else if (first in TYPE_1_METALS) {
     const [name, own, column] = TYPE_1_METALS[first];
     Object.assign(each, {

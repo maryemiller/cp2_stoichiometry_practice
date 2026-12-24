@@ -6,6 +6,9 @@ Practice materials for CP2 Chemistry students.
 - `schedule.js`: chapter start dates for the "What We're Working On Now" box on the home page. Change them each school year.
 - `ch2.html`, `ch6.html` and so on: one page for each chapter, with reminders and links to its practice.
 - `chapter-2-problems.js`: Chapter 2 conversions. To add one, give the number and the pathway.
+- `chapter-3-problems.js`: Chapters 3 & 4 isotopes and ionic compounds. For an isotope, give the symbol, the neutrons and what students see. For an ionic compound, give the 2 elements.
+- `isotopes.js`: runs the isotope practice. The ionic compounds use `naming.js`.
+- `elements.js`: element names, atomic numbers and masses for Chapters 3 & 4.
 - `chapter-5-problems.js`: Chapter 5 names and formulas. Give the 2 parts, and the charge (Type 2) or how many of each (Type 3).
 - `compounds.js`: the Chapter 5 elements, polyatomic ions and naming rules. Names, formulas and types are worked out here.
 - `naming.js`, `naming-independent.js`: the Chapter 5 guided and independent practice.

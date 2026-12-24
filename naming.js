@@ -1,5 +1,5 @@
 /*
-  Chapter 5 guided practice, following the class notes.
+  Chapter 5 guided practice, and the ionic compounds in Chapters 3 & 4 (give is "elements"), following the class notes.
     Formula to name: name each part. Type 2 uses the bubble method to find the Roman numeral.
     Name to formula: write each symbol with its charge, drop the charge and criss cross, then simplify.
     Type 3 uses prefixes and never criss crosses.
@@ -16,6 +16,10 @@ function naming(source) {
   each.question = isFormula ? `What is the name of ${each.formula}?` : `What is the formula for ${each.name}?`;
   each.finalText = `${each.formula} = ${each.name}`;
   each.given = isFormula ? each.pieces : each.words;
+  if (source.give === "elements") {
+    each.given = [each.firstName, NONMETALS[each.second][0]];
+    each.question = `What ionic formula do ${each.given.join(" and ")} make?`;
+  }
   return each;
 }
 
@@ -32,7 +36,7 @@ function drawNaming(active) {
   const { given, give, type, first, second, raw, counts, pieces } = problem;
   const grid = element("div", "parts");
   const arrows = () => [0, 1].map(() => element("div", "down", "↓"));
-  grid.append(...given.map((text, i) => workBox(text, `given-${i}`, active, "given")), ...arrows());
+  grid.append(...given.map((text, i) => workBox((i && state.anionName) || text, `given-${i}`, active, "given")), ...arrows());
   const rows = [grid];
   if (give === "formula" || type === 3) {
     grid.append(...[0, 1].map((i) => workBox(state.answers[i], `answer-${i}`, active)));
@@ -348,12 +352,14 @@ function crissCrossQuestion() {
   const flipped = withCount(first, raw[1]) + withCount(second, raw[0]);
   const bare = first + smallText(raw[0]) + second + smallText(raw[1]);
   const plain = first + second;
-  const others = [...(bare !== rawFormula ? [bare] : []), flipped, plain,
+  const ones = [first, second].map((symbol, i) => symbol + (raw[i] === 1 ? "₁" : smallText(raw[i]))).join("");
+  const others = [...(problem.give === "elements" && ones !== rawFormula ? [ones] : []), ...(bare !== rawFormula ? [bare] : []), flipped, plain,
     withCount(first, raw[0] + 1) + withCount(second, raw[1]), withCount(first, raw[0]) + withCount(second, raw[1] + 1)];
   return {
     title: "Criss cross", ask: "Drop the charges and criss cross. What do you get?", tip: `No small number means 1.${simplifies ? " Don't simplify yet." : ""}`, slot: "cross",
     right: rawFormula, options: choices(rawFormula, others),
     hint: (choice) => {
+      if (choice === ones && ones !== rawFormula) return "Don't write 1s in chemical formulas.";
       if (choice === bare) return `More than 1 ${isAmmonium() && raw[0] > 1 ? first : second} needs parentheses.`;
       if (choice === flipped) return "Each number goes down to the OTHER one.";
       return "Move each charge number down to the other one. Leave off the + and −.";
@@ -429,13 +435,37 @@ const toFormulaQuestions = () => (problem.type === 3
   ? [firstQuestion(), countQuestion(0), countQuestion(1), putTogetherQuestion()]
   : [firstQuestion(), chargeQuestion(0), chargeQuestion(1), crissCrossQuestion(), ...simplifyQuestions()]);
 
+/* ---------- Ionic compounds (Chapters 3 & 4) ---------- */
+
+function anionQuestion() {
+  const { second, ide } = problem;
+  const [name] = NONMETALS[second];
+  const root = ide.replace(/ide$/, "");
+  return {
+    title: "Name the anion", ask: `The anion is ${name}. What does its name change to?`, tip: "The anion is the negative ion.", slot: "given-1",
+    right: ide, options: choices(ide, [name, `${root}ate`, `${root}ine`, `${root}ium`]),
+    hint: (choice) => (choice === name ? "The anion gets a new ending." : "Check the ending."),
+    strongHint: "The name of the anion ends in -ide.",
+    because: `${capital(name)} changes to ${ide}.`,
+    done: (s) => { s.anionName = ide; },
+  };
+}
+
+/* The 3 class steps go in the titles. */
+const ionicQuestions = () => [
+  anionQuestion(),
+  ...[chargeQuestion(0), chargeQuestion(1)].map((question) => ({ ...question, title: "Write ions with their charge" })),
+  { ...crissCrossQuestion(), title: "Drop +/− and criss cross", ask: "Drop the + and − and criss cross the numbers down. What do you get?" },
+  ...simplifyQuestions().map((question) => ({ ...question, title: "If needed, simplify" })),
+];
+
 const ATOMIC_NUMBERS = {
   Li: 3, Be: 4, C: 6, N: 7, O: 8, F: 9, Na: 11, Mg: 12, Al: 13, P: 15, S: 16, Cl: 17, K: 19, Ca: 20, Ti: 22, V: 23, Cr: 24, Mn: 25, Fe: 26,
   Co: 27, Ni: 28, Cu: 29, Zn: 30, Se: 34, Br: 35, Sr: 38, Ag: 47, Sn: 50, I: 53, Ba: 56, W: 74, Au: 79, Pb: 82,
 };
 
 function namingQuestions() {
-  const list = problem.give === "formula" ? toNameQuestions() : toFormulaQuestions();
+  const list = { formula: toNameQuestions, name: toFormulaQuestions, elements: ionicQuestions }[problem.give]();
   return list.map((question, i) => ({ ...question, title: `Question ${i + 1} of ${list.length}: ${question.title}` }));
 }
 

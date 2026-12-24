@@ -51,6 +51,14 @@ const MATCHES = {
         [`1 ${prefix}${base}`, `10${raise(power)} ${base}`, `Find ${prefix}${base} on your map: 1 ${prefix}${base} = 10${raise(power)} ${base}.`])));
     },
   },
+  3: {
+    ask: "Match each element to its symbol.",
+    // Symbols that are easy to mix up are dealt together.
+    deal: () => shuffle(SYMBOL_GROUPS).slice(0, 2).flat().map((symbol) => {
+      const [name, number] = ELEMENT_LIST[symbol];
+      return { left: name, right: symbol, hint: `${capital(name)} is number ${number} on your periodic table.`, because: `${symbol} is ${name}.` };
+    }),
+  },
   5: {
     ask: "Match each polyatomic ion to its name.",
     // Ions that are easy to mix up are dealt together.

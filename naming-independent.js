@@ -9,6 +9,7 @@ function startNamingIndependent(index) {
   state = blankWork();
   stages = [
     ...(document.body.dataset.set.startsWith("mixed") ? [drawType] : []),
+    ...(problem.give === "elements" ? [drawAnionBox] : []),
     problem.give === "formula" ? drawNameBox : drawBuilder,
   ];
   stage = 0;
@@ -51,10 +52,10 @@ function finishStage(message, kind = "yes") {
 }
 
 /* The first miss gets a hint. After that comes a stronger hint, then "Show me". */
-function missAnswer(hint) {
+function missAnswer(hint, more = strongHint(), answer = problem.finalText) {
   misses += 1;
-  const text = misses === 1 ? hint : [...new Set([hint, strongHint()])].join(" ");
-  setFeedback(`Not yet. ${text}`, "hint", misses >= 3 ? () => finishStage(`The answer is ${problem.finalText}.`, "shown") : undefined);
+  const text = misses === 1 ? hint : [...new Set([hint, more])].join(" ");
+  setFeedback(`Not yet. ${text}`, "hint", misses >= 3 ? () => finishStage(`The answer is ${answer}.`, "shown") : undefined);
 }
 
 function drawType() {
@@ -163,9 +164,8 @@ function nameHint(typed) {
   return isFirstRight ? "The first part is right. Check the second part." : `Check the name of ${problem.first}.`;
 }
 
-function drawNameBox() {
-  heading("Type the name.", { 2: "Write the Roman numeral like this: (VI)" }[problem.type]);
-  // In mixed practice the type is known by now, so the tip gives nothing away.
+/* A box to type in. onCheck gets the tidy text. */
+function nameForm(name, onCheck) {
   const form = element("form", "number-form name-form");
   const box = element("input");
   box.type = "text";
@@ -173,7 +173,7 @@ function drawNameBox() {
   box.autocapitalize = "none";
   box.spellcheck = false;
   box.setAttribute("autocorrect", "off");
-  box.setAttribute("aria-label", `Name of ${problem.formula}`);
+  box.setAttribute("aria-label", name);
   const check = element("button", "choice", "Check");
   check.type = "submit";
   form.append(box, check);
@@ -181,10 +181,37 @@ function drawNameBox() {
     event.preventDefault();
     const typed = tidyName(box.value);
     if (!typed) setFeedback("Type the name in the box.", "hint");
-    else if (typed === tidyName(problem.name)) finishStage(`Yes! ${problem.finalText}.`);
-    else missAnswer(nameHint(typed));
+    else onCheck(typed);
   });
   $("work-area").append(form);
+}
+
+function drawNameBox() {
+  // In mixed practice the type is known by now, so the tip gives nothing away.
+  heading("Type the name.", { 2: "Write the Roman numeral like this: (VI)" }[problem.type]);
+  nameForm(`Name of ${problem.formula}`, (typed) => {
+    if (typed === tidyName(problem.name)) finishStage(`Yes! ${problem.finalText}.`);
+    else missAnswer(nameHint(typed));
+  });
+}
+
+/* Chapters 3 & 4: bromine changes to bromide. */
+function drawAnionBox() {
+  const { second, ide, firstName } = problem;
+  const [name] = NONMETALS[second];
+  heading("Type the name of the anion.", "The anion is the negative ion.");
+  nameForm("Name of the anion", (typed) => {
+    const word = typed.replace(new RegExp(`^${firstName} `), "");
+    if (word === ide) {
+      finishStage(`Yes! ${capital(name)} changes to ${ide}.`);
+      return;
+    }
+    let hint = `The anion is ${name}. Change its ending.`;
+    if (word === name) hint = "The anion gets a new ending.";
+    else if (word === firstName) hint = `${capital(firstName)} is the positive ion. Which one is negative?`;
+    else if (lettersOff(word, ide) <= 2) hint = word.endsWith("ide") ? "You are very close. Check your spelling." : "You are very close. Check the ending.";
+    missAnswer(hint, `Change the end of ${name} to -ide.`, ide);
+  });
 }
 
 /* ---------- Building a formula ---------- */
@@ -199,6 +226,7 @@ function formulaHint(built) {
   const write = (a, b) => withCount(first, a) + withCount(second, b);
   if (built === formula.replace(/[()]/g, "")) return `There is more than 1 ${isAmmonium() && counts[0] > 1 ? first : second}. Put it in parentheses.`;
   if (!built.replace(/[()]/g, "").startsWith(first)) return isAmmonium() ? "Start with ammonium. Find it on your polyatomic ion sheet." : `Start with the symbol for ${firstName}.`;
+  if (built.includes("₁")) return "Don't write 1s in chemical formulas.";
   if (type === 3) {
     if (built === write(counts[1], counts[0])) return "That is criss crossed. Type 3 does not criss cross.";
     const by = commonFactor(...counts);
@@ -219,8 +247,8 @@ function symbolButtons() {
   const { first, second, isIon, firstName, type } = problem;
   const near = isIon
     ? [...lookalikes(second), nonmetalIn(second)]
-    : [guessSymbol(NONMETALS[second][0]), ...shuffle(["NO₃", "SO₄", "PO₄"]).slice(0, type === 3 ? 0 : 1)];
-  const extra = shuffle([...Object.keys(NONMETALS), "OH"]);
+    : [guessSymbol(NONMETALS[second][0]), ...shuffle(["NO₃", "SO₄", "PO₄"]).slice(0, type === 3 || problem.give === "elements" ? 0 : 1)];
+  const extra = shuffle([...Object.keys(NONMETALS), ...(problem.give === "elements" ? [] : ["OH"])]);
   const all = [...new Set([first, second, ...near.filter((symbol) => symbol !== "NH₄"), guessSymbol(type === 4 ? "helium" : firstName), ...extra])];
   return shuffle(all.slice(0, 6));
 }
@@ -264,9 +292,9 @@ function drawBuilder() {
   area.append(
     line,
     group("Symbols", "symbols", symbolButtons().map((symbol) => key(symbol))),
-    group("Small numbers", "numbers", [2, 3, 4, 5, 6, 7, 8, 9].map((n) => key(smallText(n), `small ${n}`))),
-    group("Parentheses and undo", "tools", [
-      key("(", "open parenthesis"), key(")", "close parenthesis"),
+    group("Small numbers", "numbers", (problem.give === "elements" ? [1, 2, 3, 4, 5, 6, 7, 8] : [2, 3, 4, 5, 6, 7, 8, 9]).map((n) => key(smallText(n) || "₁", `small ${n}`))),
+    group("Undo and clear", "tools", [
+      ...(problem.give === "elements" ? [] : [key("(", "open parenthesis"), key(")", "close parenthesis")]),
       tap("Undo", "", () => { picked.pop(); }), tap("Clear", "", () => { picked = []; }),
     ]),
     check,

@@ -53,6 +53,17 @@ const SORTS = {
       { text: base, ask: `The fraction bar has ${prefixed} and ${base}. Which number goes with ${base}?`, pile: "10ˣ", short: base, goes: "goes with", why: `${base} is the base. 10ˣ goes with the base.` },
     ])),
   },
+  3: {
+    piles: ["Metal", "Nonmetal"], ask: "Use your periodic table. Is it a metal or a nonmetal?",
+    cards: () => SYMBOL_GROUPS.flat().filter((symbol) => symbol !== "H").map((symbol) => {
+      const [name] = ELEMENT_LIST[symbol];
+      const isNonmetal = NONMETAL_SYMBOLS.includes(symbol);
+      return {
+        text: pickOne([symbol, name]), pile: isNonmetal ? "Nonmetal" : "Metal",
+        why: `${capital(name)}, ${symbol}, is on the ${isNonmetal ? "right" : "left"} side of the staircase.`,
+      };
+    }),
+  },
   5: {
     piles: ["Type 1", "Type 2", "Type 3", "Acid"], inARound: 12, ask: "Look at the first element. Which type is it?",
     cards: () => SORT_COMPOUNDS.map((what) => {
