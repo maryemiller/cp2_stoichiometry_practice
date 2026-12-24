@@ -1,5 +1,4 @@
 /* Practice pages. Colors, titles and art come from styles.css. */
-.back { display: inline-block; padding: .5rem 0; color: #fff; font-weight: 600; }
 .practice main { padding-top: 1rem; }
 .practice .panel { font-size: 1.1875rem; }
 .practice button, .practice input { font: inherit; }
