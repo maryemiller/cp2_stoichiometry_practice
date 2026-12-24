@@ -16,6 +16,8 @@ function parts(n) {
 const raise = (power) => [...String(power)].map((d) => (d === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[d])).join("");
 
 function show(n) {
+  if (n < 0) return `−${show(-n)}`;
+  if (n === 4.184) return "4.184"; // joules in a calorie, exactly as it is on the map
   // Metric conversions keep their powers of 10, such as 10⁻², the way they look on the map.
   if (problem?.isMetric && n !== 1 && Number.isInteger(Math.log10(n))) return `10${raise(Math.log10(n))}`;
   if (n < 1) return String(Number(n.toPrecision(4)));
@@ -68,7 +70,7 @@ function buildQuestions(problem) {
   const everyUnit = problem.unitBank ? problem.unitBank.map((unit) => [unit, ""]) : chemicals.flatMap((c) => UNITS.slice(0, chemicals.length > 1 ? 3 : 4).map((u) => [u, c]));
   const unitOptions = (right, close = []) =>
     choices(label(right), [...close.map(label), ...shuffle(everyUnit).map(label)]);
-  const questions = [];
+  const questions = [...(problem.openingQuestions || [])];
 
   // Steps 1 and 2: given and unknown, then the pathway
   const givenText = (unit) => `${show(given)} ${label(unit)}`;
@@ -99,7 +101,7 @@ function buildQuestions(problem) {
   for (let i = 1; i < path.length; i++) {
     const here = path[i - 1];
     const next = path[i];
-    const switching = here[1] !== next[1];
+    const switching = Boolean(here[1] && next[1]) && here[1] !== next[1]; // energy has no chemical
     let hint, strongHint;
     if (problem.pathHints) {
       [hint, strongHint] = problem.pathHints(here[0], next[0]);
@@ -123,7 +125,7 @@ function buildQuestions(problem) {
         if (choice === label(here)) return `We are already at ${label(here)}. Move one arrow on your map.`;
         if (choice === label(last)) return "That is where we end. We can't jump there yet. Move one arrow on your map.";
         if (path.slice(0, i - 1).map(label).includes(choice)) return `We came from ${choice}. Keep going toward ${label(last)}.`;
-        return hint;
+        return problem.pathMistake?.(choice, next[0]) || hint;
       },
       strongHint,
       because: switching ? "We switch chemicals from mol to mol." : "It is one arrow away on the map.",
@@ -206,7 +208,7 @@ function buildQuestions(problem) {
     const heading = index === 0
       ? { step: 6, title: "Match numbers to the units" }
       : { step: 7, title: "Do it again for the next fraction bar" };
-    const ask = { ratio: ratioQuestions, factor: (...all) => factorQuestions(...all) }[bar.use] || bigNumberQuestions;
+    const ask = { ratio: ratioQuestions, factor: factorQuestions }[bar.use] || bigNumberQuestions;
     const talk = ask(bar, index + 1, path);
     questions.push(...talk.map((question) => ({ ...heading, ...question })));
   });
@@ -237,7 +239,7 @@ function buildQuestions(problem) {
     right: answer, text: showAnswerNumber(problem),
     hint: (typed) => mathHint(problem, typed),
     strongHint: "Clear your calculator. Type the math slowly, one part at a time, from left to right. Then press =.",
-    because: isScientific(answer) || Math.abs(answer - Number(showAnswerNumber(problem))) > 1e-9
+    because: isScientific(answer) || Math.abs(answer - Number(showAnswerNumber(problem).replace("−", "-"))) > 1e-9
       ? "This is what the calculator shows, rounded."
       : "This is what the calculator shows.",
     done: (s) => { s.answered = true; },
@@ -252,7 +254,7 @@ function buildQuestions(problem) {
     options: unitOptions(last, path),
     hint: () => "Follow the zigzag to the end. What unit is on top of the last fraction bar?",
     strongHint: `Look at the unknown. It is ${label(last)}.`,
-    because: "It is the last unit in the pathway.",
+    because: problem.answerBecause || "It is the last unit in the pathway.",
     done: (s) => { s.finished = true; },
   });
 
@@ -278,7 +280,7 @@ function bigNumberQuestions(bar, n, path) {
     ask: `This fraction bar has ${WORDS[unit]} (${unit}) and moles (mol). What number do we need?`,
     key: `${n}-which`, slot: `${n}-bar`,
     right: isMass ? NUMBER_NAMES[0] : NUMBER_NAMES[1],
-    options: NUMBER_NAMES,
+    options: problem.numberNames || NUMBER_NAMES,
     hint: (choice) => choice === "Coefficients"
       ? "We use coefficients when both units are moles. Look at the units in the yellow fraction bar."
       : `Find ${unit} and mol on your map. What is in the box between them?`,
@@ -365,6 +367,37 @@ function ratioQuestions(bar, n, path) {
   }, coefficient("bottom"), coefficient("top")];
 }
 
+/* Which conversion factor, then where each number goes. */
+function factorQuestions(bar, n, path) {
+  const [from, to] = [path[n - 1][0], path[n][0]];
+  const place = (where, unit) => {
+    const right = show(bar[where]);
+    const other = show(bar[where === "top" ? "bottom" : "top"]);
+    return {
+      ask: `What number goes with ${unit}?`,
+      tip: bar.fact,
+      key: `${n}-${where}-number`, slot: `${n}-${where}`,
+      right,
+      options: choices(right, [other, ...[bar.commonMistake, ...shuffle(problem.numberBank)].filter(Boolean).map(show)]),
+      hint: () => bar.numberHint(unit),
+      strongHint: `${bar.fact}. The number next to ${unit} is ${right}.`,
+      because: bar.numberBecause ? bar.numberBecause(unit) : `${right} goes with ${unit}.`,
+      done: (s) => { s.numbers[`${n}-${where}`] = true; },
+    };
+  };
+  return [{
+    ask: "What conversion factor do I need for this fraction bar?",
+    tip: `The units are ${to} and ${from}.`,
+    key: `${n}-which`, slot: `${n}-bar`,
+    right: bar.fact,
+    options: choices(bar.fact, bar.others),
+    hint: bar.hint,
+    strongHint: bar.strongHint,
+    because: `${bar.fact} has both units.`,
+    done: (s) => { if (bar.note) s.factor = bar.note; },
+  }, place("top", to), place("bottom", from)];
+}
+
 /* Every number except the given and the 1s, in the order it goes into the calculator. */
 function mathSteps(problem) {
   return problem.bars.flatMap((bar, i) => [
@@ -395,6 +428,7 @@ function mathHint(problem, typed) {
     return `Check the ${show(number)}. Did you ${times ? "multiply" : "divide"} by it?`;
   }
   const answer = solve(problem);
+  if (close(-typed, answer)) return `The number is right. Check the sign. ${problem.signHint || ""}`;
   if (isScientific(answer) && close(typed / 10 ** Math.floor(Math.log10(typed)), Number(parts(answer).front))) {
     return "The first number is right. Check the small number on the 10.";
   }
@@ -454,6 +488,10 @@ function drawPathway(units, more) {
   $("unknown").textContent = state.unknown ? label(path[path.length - 1]) : "?";
   $("pathway").hidden = !state.unknown;
   $("path").replaceChildren(...pathBoxes(units, more));
+  if ($("factor-row")) {
+    $("factor-row").hidden = !state.factor;
+    $("factor").textContent = state.factor || "";
+  }
 }
 
 function pathBoxes(units, more) {
@@ -548,7 +586,7 @@ function drawChoices(area, question, onRight, onMiss) {
 
 /* The number typed in a box, or NaN. */
 function readNumber(box) {
-  const text = box.value.replace(/[\s,]/g, "");
+  const text = box.value.replace(/[\s,]/g, "").replace(/[−–]/, "-");
   return /^-?(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
 }
 
@@ -558,7 +596,7 @@ function numberForm(right, extra, onSubmit) {
   const input = (name) => {
     const box = element("input");
     box.type = "text";
-    box.inputMode = "decimal";
+    box.inputMode = problem.hasSign ? "text" : "decimal"; // phone number pads have no negative sign
     box.autocomplete = "off";
     box.setAttribute("aria-label", name);
     return box;

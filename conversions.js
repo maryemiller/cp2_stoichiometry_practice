@@ -66,37 +66,6 @@ function metricBar(from, to, base) {
   };
 }
 
-/* Which conversion factor, then where each number goes. */
-function factorQuestions(bar, n, path) {
-  const [from, to] = [path[n - 1][0], path[n][0]];
-  const place = (where, unit) => {
-    const right = show(bar[where]);
-    const other = show(bar[where === "top" ? "bottom" : "top"]);
-    return {
-      ask: `What number goes with ${unit}?`,
-      tip: bar.fact,
-      key: `${n}-${where}-number`, slot: `${n}-${where}`,
-      right,
-      options: choices(right, [other, ...[bar.commonMistake, ...shuffle(problem.numberBank)].filter(Boolean).map(show)]),
-      hint: () => bar.numberHint(unit),
-      strongHint: `${bar.fact}. The number next to ${unit} is ${right}.`,
-      because: bar.numberBecause ? bar.numberBecause(unit) : `${right} goes with ${unit}.`,
-      done: (s) => { s.numbers[`${n}-${where}`] = true; },
-    };
-  };
-  return [{
-    ask: "What conversion factor do I need for this fraction bar?",
-    tip: `The units are ${to} and ${from}.`,
-    key: `${n}-which`, slot: `${n}-bar`,
-    right: bar.fact,
-    options: choices(bar.fact, bar.others),
-    hint: bar.hint,
-    strongHint: bar.strongHint,
-    because: `${bar.fact} has both units.`,
-    done: () => {},
-  }, place("top", to), place("bottom", from)];
-}
-
 function conversion({ level, given, path, base }) {
   const isMetric = Boolean(base);
   const [first, last] = [path[0], path.at(-1)];
