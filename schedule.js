@@ -35,7 +35,7 @@ const link = STARTS
   .at(-1);
 
 if (link && today < SUMMER) {
-  document.getElementById("now-chapter").innerHTML = link.innerHTML; // the same lettering as the list
+  document.getElementById("now-chapter").innerHTML = link.innerHTML;
   document.getElementById("now-link").href = link.href;
   document.getElementById("now").hidden = false;
 }
