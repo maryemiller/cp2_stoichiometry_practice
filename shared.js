@@ -1,4 +1,4 @@
-/* Walks a student through one problem at a time, following the 8 steps on the home page. */
+/* Used by both practice pages: the guided questions, the math, and drawing the fraction bars. */
 
 const TOLERANCE = 0.01; // answers within 1% are right
 const UNITS = ["g", "mol", "mc", "atoms"];
@@ -44,7 +44,7 @@ function element(tag, className, text) {
 /* ---------- Turning a problem into small questions ---------- */
 
 /*
-  Each question has: step, title, ask, right, options (or type: "number"),
+  Each question has: key (so independent practice can find it), step, title, ask, right, options (or type: "number"),
   hint(choice) for the first miss, strongHint for the second,
   because (shown with "Show me"), slot (what to highlight) and done(state).
 */
@@ -98,6 +98,7 @@ function buildQuestions(problem) {
       strongHint = `The unknown is ${next[0]} of ${next[1]}.`;
     }
     questions.push({
+      key: `path-${i}`,
       step: 1, title: "Find the pathway",
       ask: `Look at your map. We are at ${label(here)}. Where do we go next?`,
       right: label(next),
@@ -129,7 +130,7 @@ function buildQuestions(problem) {
   questions.push({
     step: 3, title: "Put the given over 1",
     ask: "What goes on top of the first bar?",
-    slot: "0-top",
+    key: "0-top", slot: "0-top",
     right: givenText(first),
     options: choices(givenText(first), ["1", label(last), givenText(last)]),
     hint: () => "Look at the given.",
@@ -139,7 +140,7 @@ function buildQuestions(problem) {
   }, {
     step: 3, title: "Put the given over 1",
     ask: "What goes on the bottom of the first bar?",
-    slot: "0-bottom",
+    key: "0-bottom", slot: "0-bottom",
     right: "1",
     options: choices("1", ["0", show(given), label(last)]),
     hint: () => "The step says: put the given over …",
@@ -156,7 +157,7 @@ function buildQuestions(problem) {
     questions.push({
       step: 4, title: "Fill in the units",
       ask: "Zigzag! What unit goes on the bottom of this bar?",
-      slot: `${n}-bottom`,
+      key: `${n}-bottom-unit`, slot: `${n}-bottom`,
       right: label(down),
       options: unitOptions(down, [up, ...path]),
       hint: (choice) => choice === label(up)
@@ -168,7 +169,7 @@ function buildQuestions(problem) {
     }, {
       step: 4, title: "Fill in the units",
       ask: "What unit goes on top of this bar?",
-      slot: `${n}-top`,
+      key: `${n}-top-unit`, slot: `${n}-top`,
       right: label(up),
       options: unitOptions(up, [down, ...path]),
       hint: (choice) => choice === label(down)
@@ -212,9 +213,7 @@ function buildQuestions(problem) {
   questions.push({
     step: 7, title: "Do the math",
     ask: "Put the math into your calculator. What do you get?",
-    tip: isScientific(answer)
-      ? "Type 6.02 × 10²³ as 6.02 EE 23. Some calculators have an EXP button instead. If you see 5E23, that means 5 × 10²³."
-      : "You can round to 2 decimal places.",
+    tip: calculatorTip(answer),
     type: "number",
     right: answer,
     hint: (typed) => mathHint(problem, typed),
@@ -227,7 +226,7 @@ function buildQuestions(problem) {
   questions.push({
     step: 8, title: "Write your final answer",
     ask: "Your answer needs units. Which units go with it?",
-    slot: "answer",
+    key: "answer", slot: "answer",
     right: label(last),
     options: unitOptions(last, path),
     hint: () => "Follow the zigzag to the end. What unit is on top of the last bar?",
@@ -256,7 +255,7 @@ function bigNumberQuestions(bar, n, path) {
   const fact = isMass ? `The molar mass of ${chemical} is ${big} g.` : `Avogadro's number is ${big}.`;
   return [{
     ask: `This fraction bar has ${WORDS[unit]} (${unit}) and moles (mol). What number do we need?`,
-    slot: `${n}-bar`,
+    key: `${n}-which`, slot: `${n}-bar`,
     right: isMass ? NUMBER_NAMES[0] : NUMBER_NAMES[1],
     options: NUMBER_NAMES,
     hint: (choice) => choice === "Coefficients"
@@ -268,7 +267,7 @@ function bigNumberQuestions(bar, n, path) {
   }, {
     ask: `Where does ${the} go?`,
     tip: fact,
-    slot: `${n}-bar`,
+    key: `${n}-where`, slot: `${n}-bar`,
     right: `On the ${place}`,
     options: ["On the top", "On the bottom"],
     hint: () => `${rule} Find the ${WORDS[unit]} in the yellow bar.`,
@@ -290,7 +289,7 @@ function bigNumberQuestions(bar, n, path) {
     done: () => {},
   }, {
     ask: "What number goes with moles (mol)?",
-    slot: `${n}-${otherPlace}`,
+    key: `${n}-${otherPlace}-number`, slot: `${n}-${otherPlace}`,
     right: "1",
     options: choices("1", [big, "2", "10"]),
     hint: (choice) => choice === big
@@ -315,7 +314,7 @@ function ratioQuestions(bar, n, path) {
       : `The number in front of ${chemical} is ${number}.`;
     return {
       ask: `What is the coefficient for ${chemical}?`,
-      slot: `${n}-${place}`,
+      key: `${n}-${place}-number`, slot: `${n}-${place}`,
       right: String(number),
       options: ["1", "2", "3", "4"],
       hint: () => `Find ${chemical} in the equation. What big number is in front of it?`,
@@ -353,6 +352,11 @@ function mathSteps(problem) {
   ]).filter((part) => part.number !== 1);
 }
 
+/* What to type into the calculator, such as "6 × 2 ÷ 3". */
+function mathLine(steps) {
+  return show(problem.given) + steps.map((part) => ` ${part.times ? "×" : "÷"} ${show(part.number)}`).join("");
+}
+
 function solve(problem, flipped = -1) {
   return mathSteps(problem).reduce(
     (total, part, i) => (part.times !== (i === flipped) ? total * part.number : total / part.number),
@@ -379,61 +383,52 @@ function mathHint(problem, typed) {
 /* ---------- Drawing the page ---------- */
 
 let current = 0;
-let problem, questions, state, position, misses;
+let problem, state;
 const finishedProblems = new Set();
 
-function startProblem(index) {
+function beginProblem(index) {
   current = index;
   problem = PROBLEMS[index];
-  questions = buildQuestions(problem);
-  state = { reached: 0, units: {}, numbers: {}, math: 0 };
-  position = 0;
-  misses = 0;
   history.replaceState(null, "", `#${index + 1}`);
-
   $("level").textContent = `Problem ${index + 1} of ${PROBLEMS.length}: ${problem.level}`;
   $("question").textContent = problem.question;
   $("equation").textContent = problem.equation || "";
   $("equation").hidden = !problem.equation;
-  setFeedback("");
-  drawAll();
-}
-
-function drawAll() {
-  drawPicker();
-  drawPathway();
-  drawBars();
-  drawMath();
-  if (state.finished) drawFinish();
-  else drawQuestion();
 }
 
 function drawPicker() {
   $("picker").replaceChildren(...PROBLEMS.map((_, i) => {
-    const button = element("button", finishedProblems.has(i) ? "finished" : "", finishedProblems.has(i) ? `${i + 1} ✓` : String(i + 1));
+    const done = finishedProblems.has(i);
+    const button = element("button", "", done ? `${i + 1} ✓` : String(i + 1));
     button.type = "button";
-    button.setAttribute("aria-label", `Problem ${i + 1}${finishedProblems.has(i) ? ", finished" : ""}`);
+    button.setAttribute("aria-label", `Problem ${i + 1}${done ? ", finished" : ""}`);
     if (i === current) button.setAttribute("aria-current", "true");
-    button.addEventListener("click", () => { startProblem(i); $("question").focus(); });
+    button.addEventListener("click", () => openProblem(i));
     return button;
   }));
 }
 
-function drawPathway() {
+function openProblem(index) {
+  startProblem(index);
+  $("question").focus();
+}
+
+/* Shows the units so far, with a "?" when there are more to find. */
+function drawPathway(units, more) {
   const { path, given } = problem;
   $("given").textContent = state.given ? `${show(given)} ${label(path[0])}` : "?";
   $("unknown").textContent = state.unknown ? label(path[path.length - 1]) : "?";
   $("pathway").hidden = !state.unknown;
-  const boxes = path.slice(0, state.reached).map((unit, i) => element("li", `unit color-${i}`, label(unit)));
-  if (state.reached < path.length) boxes.push(element("li", "unit empty", "?"));
+  const boxes = units.map((unit, i) => element("li", `unit color-${i % 4}`, unit));
+  if (more) boxes.push(element("li", "unit empty", "?"));
   $("path").replaceChildren(...boxes);
 }
 
-function drawBars() {
+/* active is the slot to highlight, if any. */
+function drawBars(active) {
   const { path, bars, given } = problem;
   $("work").hidden = !state.drawn;
   if (!state.drawn) return;
-  const active = state.finished ? undefined : questions[position].slot;
 
   const cell = (slot, number, unitIndex) => {
     const box = element("span", `cell${slot === active ? " active" : ""}`);
@@ -494,45 +489,26 @@ function drawZigzag() {
   });
 }
 
-function drawMath() {
-  const started = !state.finished && questions[position].step === 7;
-  $("math").hidden = !started;
-  if (!started) return;
-  const typed = mathSteps(problem).slice(0, state.math)
-    .map((part) => ` ${part.times ? "×" : "÷"} ${show(part.number)}`);
-  $("math-label").textContent = state.math === mathSteps(problem).length ? "Type this:" : "Our math so far:";
-  $("math-line").textContent = show(problem.given) + typed.join("");
-}
-
-function drawQuestion() {
-  const question = questions[position];
-  $("ask-box").hidden = false;
-  $("finish").hidden = true;
-  $("step").textContent = `Step ${question.step} of 8: ${question.title}`;
-  $("progress").value = question.step;
-  $("ask").textContent = question.ask;
-  $("tip").textContent = question.tip || "";
-  $("tip").hidden = !question.tip;
-
-  const area = $("answers");
-  if (question.type === "number") {
-    area.replaceChildren(numberForm(question));
-    return;
-  }
+/* Answer buttons for one question. A wrong pick is marked, and can be changed. */
+function drawChoices(area, question, onRight, onMiss) {
   area.replaceChildren(...question.options.map((option) => {
     const button = element("button", "choice", option);
     button.type = "button";
     button.addEventListener("click", () => {
-      if (option === question.right) return correct();
+      if (option === question.right) {
+        onRight();
+        return;
+      }
       for (const other of area.children) other.classList.remove("wrong");
       button.classList.add("wrong");
-      miss(option);
+      onMiss(option);
     });
     return button;
   }));
 }
 
-function numberForm(question) {
+/* A box for a calculator answer, with a second box for the power of 10 when needed. */
+function numberForm(right, extra, onSubmit) {
   const form = element("form", "number-form");
   const input = (name) => {
     const box = element("input");
@@ -545,81 +521,59 @@ function numberForm(question) {
   const main = input("Your answer");
   form.append(main);
   let power;
-  if (isScientific(question.right)) {
+  if (isScientific(right)) {
     power = input("Small number on the 10");
     power.className = "power";
     form.append(element("span", "times-ten", "× 10"), power);
   }
+  if (extra) form.append(extra);
   const check = element("button", "choice", "Check");
   check.type = "submit";
   form.append(check);
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const read = (box) => (/^-?(\d+\.?\d*|\.\d+)$/.test(box.value.replace(/[\s,]/g, ""))
-      ? Number(box.value.replace(/[\s,]/g, "")) : NaN);
+    const read = (box) => {
+      const text = box.value.replace(/[\s,]/g, "");
+      return /^-?(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
+    };
     const typed = read(main) * (power ? 10 ** read(power) : 1);
-    if (Number.isNaN(typed)) {
-      setFeedback(power ? "Type a number in both boxes." : "Type a number in the box.", "hint");
-    } else if (close(typed, question.right)) {
-      correct();
-    } else {
-      miss(typed);
-    }
+    if (Number.isNaN(typed)) setFeedback(power ? "Type a number in both boxes." : "Type a number in the box.", "hint");
+    else onSubmit(typed);
   });
   return form;
 }
 
-function miss(choice) {
-  const question = questions[position];
-  misses += 1;
-  setFeedback(`Not yet. ${misses === 1 ? question.hint(choice) : question.strongHint}`, "hint");
-  if (misses >= 3) {
+function calculatorTip(answer) {
+  return isScientific(answer)
+    ? "Type 6.02 × 10²³ as 6.02 EE 23. Some calculators have an EXP button instead. If you see 5E23, that means 5 × 10²³."
+    : "You can round to 2 decimal places.";
+}
+
+function setFeedback(message, kind = "", onShowMe) {
+  $("feedback").className = `feedback ${kind}`;
+  $("feedback").replaceChildren(...(message ? [element("p", "", message)] : []));
+  if (onShowMe) {
     const button = element("button", "show-me", "Show me");
     button.type = "button";
-    button.addEventListener("click", () => {
-      const right = typeof question.right === "number" ? show(question.right) : question.right;
-      advance(`The answer is ${right}. ${question.because}`, "shown");
-    });
+    button.addEventListener("click", onShowMe);
     $("feedback").append(button);
   }
 }
 
-function correct() {
-  advance(`Yes! ${questions[position].because}`, "yes");
-}
-
-function advance(message, kind) {
-  questions[position].done(state);
-  position += 1;
-  misses = 0;
-  if (state.finished) finishedProblems.add(current);
-  setFeedback(message, kind);
-  drawAll();
-  (state.finished ? $("finish-title") : $("ask")).focus({ preventScroll: true });
-  $("feedback").scrollIntoView({ block: "nearest" });
-  (state.finished ? $("finish") : $("ask-box")).scrollIntoView({ block: "nearest" });
-}
-
-function setFeedback(message, kind = "") {
-  $("feedback").className = `feedback ${kind}`;
-  $("feedback").replaceChildren(...(message ? [element("p", "", message)] : []));
-}
-
 function drawFinish() {
-  $("ask-box").hidden = true;
   $("finish").hidden = false;
-  const last = problem.path[problem.path.length - 1];
-  $("final-answer").textContent = `${show(solve(problem))} ${label(last)}`;
+  $("final-answer").textContent = `${show(solve(problem))} ${label(problem.path[problem.path.length - 1])}`;
   const isLast = current === PROBLEMS.length - 1;
   $("next").hidden = isLast;
-  $("home").hidden = !isLast;
+  $("last").hidden = !isLast;
 }
 
-$("next").addEventListener("click", () => { startProblem(current + 1); $("question").focus(); });
-$("again").addEventListener("click", () => { startProblem(current); $("question").focus(); });
-window.addEventListener("resize", () => { if (state.drawn) drawZigzag(); });
-
-const requested = Number(location.hash.slice(1)) - 1;
-startProblem(PROBLEMS[requested] ? requested : 0);
-$("app").hidden = false;
+function openPage() {
+  $("next").addEventListener("click", () => openProblem(current + 1));
+  $("again").addEventListener("click", () => openProblem(current));
+  window.addEventListener("resize", () => { if (state.drawn) drawZigzag(); });
+  const requested = Number(location.hash.slice(1)) - 1;
+  startProblem(PROBLEMS[requested] ? requested : 0);
+  $("app").hidden = false;
+}

@@ -1,0 +1,286 @@
+/*
+  Independent practice: students build the pathway, fill in the fraction bars and do the
+  math on their own. A wrong answer brings up the matching question from guided practice.
+*/
+
+let stage; // "path", "bars", "answer" or "done"
+let misses;
+let chosen; // the pathway the student is building
+let questions;
+
+const question = (key) => questions.find((q) => q.key === key);
+const pathLabels = () => problem.path.map(label);
+
+function startProblem(index) {
+  beginProblem(index);
+  questions = buildQuestions(problem);
+  state = { given: true, unknown: true, units: {}, numbers: {} };
+  chosen = [label(problem.path[0])];
+  drawMolarMasses();
+  goTo("path");
+  setFeedback("");
+}
+
+function goTo(next) {
+  stage = next;
+  misses = 0;
+  if (stage === "answer") {
+    state.drawn = true;
+    questions.filter((q) => q.step >= 3 && q.step <= 6).forEach((q) => q.done(state));
+  }
+  if (stage === "done") {
+    state.answered = true;
+    state.finished = true;
+    finishedProblems.add(current);
+  }
+  closeHelp();
+  drawPicker();
+  drawPathway(chosen, stage === "path");
+  drawBars();
+  $("task").hidden = stage === "done";
+  $("masses").hidden = stage !== "bars";
+  $("finish").hidden = stage !== "done";
+  if (stage === "path") drawPathTask();
+  if (stage === "bars") drawBarsTask();
+  if (stage === "answer") drawAnswerTask();
+  if (stage === "done") drawFinish();
+}
+
+function finishStage(next, message, kind = "yes") {
+  setFeedback(message, kind);
+  goTo(next);
+  const target = next === "done" ? $("finish-title") : $("ask");
+  target.focus({ preventScroll: true });
+  $("feedback").scrollIntoView({ block: "nearest" });
+  (next === "done" ? $("finish") : $("task")).scrollIntoView({ block: "nearest" });
+}
+
+function setTask(part, ask, tip) {
+  $("step").textContent = `Part ${part} of 3`;
+  $("ask").textContent = ask;
+  $("tip").textContent = tip;
+}
+
+function button(text, className, onClick) {
+  const node = element("button", className, text);
+  node.type = "button";
+  node.addEventListener("click", onClick);
+  return node;
+}
+
+/* ---------- Part 1: pathway ---------- */
+
+function drawPathTask() {
+  setTask(1, "Build your pathway.", "Look at your map. Tap the units in order. Stop when you get to the unknown.");
+  const chemicals = [...new Set(problem.path.map(([, chemical]) => chemical))];
+  const units = chemicals.flatMap((c) => ["g", "mol", "mc"].map((u) => `${u} ${c}`));
+  const bank = element("div", "bank");
+  bank.append(...units.map((unit) => button(unit, "choice", () => {
+    if (chosen.length < 6) chosen.push(unit);
+    drawPathway(chosen, true);
+  })));
+  const actions = element("div", "actions");
+  actions.append(
+    button("Check my pathway", "button", checkPath),
+    button("Undo", "button plain", () => {
+      if (chosen.length > 1) chosen.pop();
+      drawPathway(chosen, true);
+    }),
+  );
+  $("work-area").replaceChildren(bank, actions);
+}
+
+function checkPath() {
+  const right = pathLabels();
+  let i = 0;
+  while (i < right.length && chosen[i] === right[i]) i += 1;
+  if (i === right.length && chosen.length === right.length) {
+    finishStage("bars", `Yes! Your pathway has ${right.length} units, so you need ${right.length} fraction bars.`);
+    return;
+  }
+  misses += 1;
+  const tooLong = i === right.length;
+  const unfinished = i === chosen.length;
+  chosen = chosen.slice(0, i); // keep the part that is right
+  drawPathway(chosen, true);
+  let message = "Not yet. The first part is right. Let's look at the next unit.";
+  if (i === 1 && !unfinished) message = "Not yet. Let's look at the first move.";
+  if (unfinished) message = "Good so far, but you are not at the unknown yet.";
+  if (tooLong) message = "You went too far. Stop at the unknown. I took off the extra units. Check it again.";
+  showMiss(message, () => {
+    chosen = right;
+    finishStage("bars", `Here is the pathway: ${right.join(" → ")}. You need ${right.length} fraction bars.`, "shown");
+  });
+  if (!tooLong) {
+    openHelp([question(`path-${i}`)], () => {
+      chosen.push(right[i]);
+      drawPathway(chosen, true);
+      setFeedback(i + 1 === right.length ? "Yes! Now check your pathway." : "Yes! Now keep going.", "yes");
+    });
+  }
+}
+
+/* ---------- Part 2: fraction bars ---------- */
+
+/* Every spot to fill in, in the order we check them. */
+function spots() {
+  const { path, bars, given } = problem;
+  const list = [
+    { id: "0-top-number", right: show(given), help: ["0-top"] },
+    { id: "0-top-unit", right: label(path[0]), help: ["0-top"] },
+    { id: "0-bottom-number", right: "1", help: ["0-bottom"] },
+  ];
+  bars.forEach((bar, index) => {
+    const n = index + 1;
+    const numberHelp = (place) => (question(`${n}-${place}-number`)
+      ? [`${n}-${place}-number`] : [`${n}-which`, `${n}-where`]);
+    list.push(
+      { id: `${n}-bottom-unit`, right: label(path[index]), help: [`${n}-bottom-unit`] },
+      { id: `${n}-top-unit`, right: label(path[n]), help: [`${n}-top-unit`] },
+    );
+    // Ask about molar mass or Avogadro's number before asking about the 1.
+    const places = bar.top > bar.bottom ? ["top", "bottom"] : ["bottom", "top"];
+    places.forEach((place) => list.push({
+      id: `${n}-${place}-number`, right: show(bar[place]), help: numberHelp(place),
+    }));
+  });
+  return list;
+}
+
+function dropDown(id, name, options) {
+  const select = element("select");
+  select.id = id;
+  select.setAttribute("aria-label", name);
+  select.append(new Option(id.endsWith("unit") ? "unit" : "number", ""));
+  select.append(...options.map((option) => new Option(option, option)));
+  select.addEventListener("change", () => select.classList.remove("wrong"));
+  return select;
+}
+
+function drawBarsTask() {
+  setTask(2, "Fill in each fraction bar.", "Do the units first. They zigzag! Then match the numbers.");
+  const masses = Object.values(problem.molarMasses);
+  const numbers = [...new Set([1, 2, 3, 4, problem.given, ...masses, 6.02e23])].sort((a, b) => a - b).map(show);
+  const units = [...new Set([...pathLabels(), ...problem.path.flatMap(([, c]) => ["g", "mol", "mc"].map((u) => `${u} ${c}`))])].sort();
+  const form = element("form");
+  const row = element("div", "fill-bars");
+  problem.path.forEach((_, n) => {
+    if (n > 0) row.append(element("span", "sign", "×"));
+    const bar = element("fieldset", "fill-bar");
+    bar.append(element("legend", "", `Bar ${n + 1}`));
+    for (const place of ["top", "bottom"]) {
+      const line = element("div", "fill-line");
+      line.append(dropDown(`${n}-${place}-number`, `Bar ${n + 1} ${place} number`, numbers));
+      if (n > 0 || place === "top") line.append(dropDown(`${n}-${place}-unit`, `Bar ${n + 1} ${place} unit`, units));
+      bar.append(line);
+    }
+    row.append(bar);
+  });
+  const check = element("button", "button", "Check my fraction bars");
+  check.type = "submit";
+  form.append(row, check);
+  form.addEventListener("submit", (event) => { event.preventDefault(); checkBars(); });
+  $("work-area").replaceChildren(form);
+}
+
+function checkBars() {
+  const list = spots();
+  if (list.some((spot) => !$(spot.id).value)) {
+    setFeedback("Fill in every box first.", "hint");
+    return;
+  }
+  const wrong = list.filter((spot) => $(spot.id).value !== spot.right);
+  if (!wrong.length) {
+    finishStage("answer", "Yes! Your fraction bars are right.");
+    return;
+  }
+  misses += 1;
+  list.forEach((spot) => $(spot.id).classList.toggle("wrong", wrong.includes(spot)));
+  const count = wrong.length === 1 ? "1 box" : `${wrong.length} boxes`;
+  showMiss(`Not yet. Fix ${count} in yellow. This question can help.`, () => {
+    finishStage("answer", "Here are the fraction bars. Follow the zigzag to see how they fit.", "shown");
+  });
+  openHelp(wrong[0].help.map(question), () => {
+    setFeedback("Yes! Now fix the yellow boxes and check again.", "yes");
+    $(wrong[0].id).focus();
+  });
+}
+
+function drawMolarMasses() {
+  $("mass-list").replaceChildren(...Object.entries(problem.molarMasses)
+    .map(([chemical, mass]) => element("li", "", `${chemical} = ${mass.toFixed(2)} g`)));
+  $("masses").open = false;
+}
+
+/* ---------- Part 3: answer ---------- */
+
+function drawAnswerTask() {
+  const answer = solve(problem);
+  const last = pathLabels().at(-1);
+  setTask(3, "Do the math. Write your final answer with units.", `Multiply the tops. Divide the bottoms. ${calculatorTip(answer)}`);
+  const units = dropDown("answer-unit", "Units for your answer", [...new Set(pathLabels())].sort());
+  $("work-area").replaceChildren(numberForm(answer, units, (typed) => {
+    if (!units.value) {
+      setFeedback("Your answer needs units too.", "hint");
+      return;
+    }
+    const numberRight = close(typed, answer);
+    if (numberRight && units.value === last) {
+      finishStage("done", "Yes! You have a number and units.");
+      return;
+    }
+    misses += 1;
+    const showMe = () => finishStage("done", `The math is ${mathLine(mathSteps(problem))}.`, "shown");
+    if (numberRight) {
+      showMiss("Your number is right. Check your units.", showMe);
+      openHelp([question("answer")], () => setFeedback("Yes! Now fix your units and check again.", "yes"));
+    } else {
+      closeHelp();
+      showMiss(misses === 1
+        ? `Not yet. ${mathHint(problem, typed)}`
+        : `Not yet. Type this into your calculator: ${mathLine(mathSteps(problem))}`, showMe);
+    }
+  }));
+}
+
+/* ---------- Help ---------- */
+
+function showMiss(message, onShowMe) {
+  setFeedback(message, "hint", misses >= 3 ? onShowMe : undefined);
+}
+
+/* Asks one or more guided questions, then hands the student back to their work. */
+function openHelp(list, onDone) {
+  const [first, ...rest] = list;
+  let helpMisses = 0;
+  $("help").hidden = false;
+  $("help-ask").textContent = first.ask.replace("this bar", barName(first)).replace("This fraction bar", capital(barName(first)));
+  $("help-tip").textContent = first.tip || "";
+  $("help-tip").hidden = !first.tip;
+  $("help-hint").textContent = "";
+  drawChoices($("help-answers"), first, () => {
+    if (rest.length) {
+      openHelp(rest, onDone);
+      $("help-ask").focus({ preventScroll: true });
+    } else {
+      closeHelp();
+      onDone();
+    }
+  }, (choice) => {
+    helpMisses += 1;
+    $("help-hint").textContent = `Not yet. ${helpMisses === 1 ? first.hint(choice) : first.strongHint}`
+      .replace("in the yellow bar", `in ${barName(first)}`).replace("the yellow bar", barName(first));
+  });
+}
+
+/* Guided practice points at a yellow bar. Here the bars have numbers instead. */
+function barName({ slot }) {
+  return slot && slot !== "answer" ? `bar ${Number(slot.split("-")[0]) + 1}` : "this bar";
+}
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
+
+function closeHelp() {
+  $("help").hidden = true;
+}
+
+openPage();
