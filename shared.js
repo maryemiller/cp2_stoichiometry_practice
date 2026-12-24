@@ -684,7 +684,8 @@ function setFeedback(message, kind = "", onShowMe) {
 
 function drawFinish() {
   $("finish").hidden = false;
-  $("final-answer").hidden = !problem.path; // limiting reactant problems show their blanks instead
+  $("final-answer").hidden = !problem.path && !problem.finalText; // limiting reactant problems show their blanks instead
+  if (problem.finalText) $("final-answer").textContent = problem.finalText;
   if (problem.path) $("final-answer").textContent = `${showAnswerNumber(problem)} ${label(problem.path[problem.path.length - 1])}`;
   const isLast = current === PROBLEMS.length - 1;
   $("next").hidden = isLast;

@@ -69,7 +69,9 @@ function drawQuestion() {
   $("tip").hidden = !question.tip;
 
   const area = $("answers");
-  if (lookingBack) {
+  if (question.draw && !lookingBack) {
+    question.draw(area, correct, miss);
+  } else if (lookingBack) {
     const options = question.options || [question.text];
     area.replaceChildren(...options.map((option) => {
       const isRight = !question.options || option === question.right;
@@ -89,7 +91,8 @@ function miss(choice) {
   const question = questions[position];
   misses += 1;
   const hint = misses === 1 ? question.hint(choice) : question.strongHint;
-  setFeedback(`Not yet. ${hint}`, "hint", misses >= 3 ? showAnswer : undefined);
+  const text = typeof hint === "function" ? hint(choice) : hint;
+  setFeedback(`Not yet. ${text}`, "hint", misses >= 3 ? showAnswer : undefined);
 }
 
 function showAnswer() {
