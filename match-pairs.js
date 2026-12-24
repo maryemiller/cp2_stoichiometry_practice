@@ -51,6 +51,15 @@ const MATCHES = {
         [`1 ${prefix}${base}`, `10${raise(power)} ${base}`, `Find ${prefix}${base} on your map: 1 ${prefix}${base} = 10${raise(power)} ${base}.`])));
     },
   },
+  5: {
+    ask: "Match each polyatomic ion to its name.",
+    // Ions that are easy to mix up are dealt together.
+    deal: () => shuffle(ION_SHEET).slice(0, 3).flatMap((list) => shuffle(list).slice(0, 2)).map(([ion, name, charge, sign = "⁻"]) => ({
+      left: withCharge(ion, charge, sign), right: name,
+      hint: `Find ${withCharge(ion, charge, sign)} on your polyatomic ion sheet. Check the small numbers.`,
+      because: `${withCharge(ion, charge, sign)} is ${name}.`,
+    })),
+  },
   6: {
     ask: "Match each one to its count.",
     deal: () => dealCounts(COUNTING[keepsIonsTogether ? "together" : "separate"].map(([coefficient, chemical, unit]) => {

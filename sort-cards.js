@@ -1,5 +1,6 @@
 /*
   Cards for Sort It, by chapter. Each round deals 5 from each pile, so keep at least 5 in each.
+  inARound changes how many cards are dealt from all the piles together.
   goes changes "goes in" in the hint.
   text is the card, why explains it, and short is its name in the hint (leave it out to use text).
 */
@@ -35,6 +36,14 @@ const DISSOLVED = [
   ["Ba(OH)₂", "OH", "Ba is barium."],
 ];
 
+/* Chapter 5 compounds, the way compounds.js takes them. */
+const SORT_COMPOUNDS = [
+  ["Ca", "Cl"], ["Na", "OH"], ["K", "Br"], ["Mg", "SO₄"], ["Ag", "NO₃"], ["Zn", "S"], ["Al", "F"], ["Ba", "CO₃"], ["Li", "O"],
+  ["Fe", "Cl", 3], ["Cu", "SO₄", 2], ["Pb", "O", 4], ["Ni", "OH", 2], ["Sn", "F", 2], ["Co", "N", 3], ["Cr", "PO₄", 3], ["Mn", "O", 2],
+  ["C", "O", [1, 2]], ["N", "O", [2, 4]], ["S", "F", [1, 6]], ["P", "Cl", [1, 3]], ["C", "Cl", [1, 4]], ["N", "F", [1, 3]], ["P", "O", [2, 5]],
+  ["H", "F"], ["H", "Cl"], ["H", "Br"], ["H", "I"], ["H", "S"], ["H", "N"],
+];
+
 const SORTS = {
   2: {
     piles: ["1", "10ˣ"], ask: "Which number goes with this unit?",
@@ -42,6 +51,13 @@ const SORTS = {
       { text: prefixed, ask: `The fraction bar has ${prefixed} and ${base}. Which number goes with ${prefixed}?`, pile: "1", short: prefixed, goes: "goes with", why: "1 goes with the prefix." },
       { text: base, ask: `The fraction bar has ${prefixed} and ${base}. Which number goes with ${base}?`, pile: "10ˣ", short: base, goes: "goes with", why: `${base} is the base. 10ˣ goes with the base.` },
     ])),
+  },
+  5: {
+    piles: ["Type 1", "Type 2", "Type 3", "Acid"], inARound: 12, ask: "Look at the first element. Which type is it?",
+    cards: () => SORT_COMPOUNDS.map((what) => {
+      const { formula, name, typeName, firstWhy } = compound(...what);
+      return { text: pickOne([formula, name]), pile: typeName, why: firstWhy };
+    }),
   },
   6: {
     piles: ["Balanced", "Not balanced"], ask: "Count each side. Is this equation balanced?",

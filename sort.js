@@ -1,28 +1,27 @@
 /*
-  Sort It. Students put 10 cards into two piles. A missed card comes back at the end.
+  Sort It. Students put 10 cards into two piles, or more cards when a chapter sets inARound. A missed card comes back at the end.
   The cards are in sort-cards.js. Each page picks its chapter with data-set.
 */
-const CARDS_IN_A_ROUND = 10;
 
 function startSort() {
   const chapter = document.body.dataset.set;
-  const { piles, ask, cards } = SORTS[chapter];
+  const { piles, ask, cards, inARound = 10 } = SORTS[chapter];
   const streak = makeStreak(`sort-${chapter}`);
   let deck, right, done;
 
   function newRound() {
-    // Half from each pile, so the answer is never always the same.
+    // The same number from each pile, so the answer is never always the same.
     const all = shuffle(cards());
-    deck = shuffle(piles.flatMap((pile) => all.filter((card) => card.pile === pile).slice(0, CARDS_IN_A_ROUND / 2)));
+    deck = shuffle(piles.flatMap((pile) => all.filter((card) => card.pile === pile).slice(0, inARound / piles.length)));
     right = 0;
     done = Object.fromEntries(piles.map((pile) => [pile, 0]));
     draw();
   }
 
   function draw() {
-    const sorted = CARDS_IN_A_ROUND - deck.length;
+    const sorted = inARound - deck.length;
     $("step").textContent = `${deck.length} ${deck.length === 1 ? "card" : "cards"} left`;
-    $("progress").max = CARDS_IN_A_ROUND;
+    $("progress").max = inARound;
     $("progress").value = sorted;
     $("ask").textContent = deck[0].ask || ask;
     setText($("card"), deck[0].text);
@@ -57,7 +56,7 @@ function startSort() {
       bringIntoView($("feedback"));
     } else {
       showFeedback("");
-      endGame(right, CARDS_IN_A_ROUND, `You got ${right} out of ${CARDS_IN_A_ROUND} right on the first try.`);
+      endGame(right, inARound, `You got ${right} out of ${inARound} right on the first try.`);
     }
   }
 

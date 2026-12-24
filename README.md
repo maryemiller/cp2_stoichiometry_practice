@@ -6,6 +6,9 @@ Practice materials for CP2 Chemistry students.
 - `schedule.js`: chapter start dates for the "What We're Working On Now" box on the home page. Change them each school year.
 - `ch2.html`, `ch6.html` and so on: one page for each chapter, with reminders and links to its practice.
 - `chapter-2-problems.js`: Chapter 2 conversions. To add one, give the number and the pathway.
+- `chapter-5-problems.js`: Chapter 5 names and formulas. Give the 2 parts, and the charge (Type 2) or how many of each (Type 3).
+- `compounds.js`: the Chapter 5 elements, polyatomic ions and naming rules. Names, formulas and types are worked out here.
+- `naming.js`, `naming-independent.js`: the Chapter 5 guided and independent practice.
 - `chapter-6-problems.js`: balancing equations. Give the unbalanced equation and the answer. Guided problems also list each coefficient in order.
 - `chapter-8-problems.js`, `chapter-13-problems.js`, `chapter-15-problems.js`: moles, gases and solutions. Give the question, the number and the pathway. Molar masses and coefficients are looked up.
 - `chapter-15-limiting-problems.js`: limiting reactants with solutions.

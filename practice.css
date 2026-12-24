@@ -312,3 +312,35 @@
   .coefficient { min-width: 1.125rem; }
 }
 @media (max-width: 22rem) { #balance { font-size: .875rem; } .coefficient-box { width: 2.25rem; } }
+
+/* Naming compounds: the 2 parts, what they turn into, the bubbles and the criss cross */
+#naming { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 1.25rem 2rem; margin: 1.25rem 0; font-size: 1.375rem; font-weight: 700; }
+#naming:empty { margin: .75rem 0 0; }
+.parts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .25rem 1rem; width: min(100%, 24rem); text-align: center; }
+.part { display: grid; place-content: center; min-height: 3rem; padding: .25rem .5rem; border-radius: .375rem; background: #eef4fc; overflow-wrap: anywhere; }
+.part.given { background: #ffd9c7; }
+.part.given:nth-child(2) { background: #c9ecf8; }
+.part.empty { background: #f1f3f7; color: #596377; }
+.part.done { background: #dcf5dc; }
+.part.active, .bubble-column.active { background: #ffe58a !important; outline: 3px solid #b58100; outline-offset: -1px; }
+.down { line-height: 1.2; color: var(--navy); }
+.cross { grid-column: 1 / -1; width: 100%; height: 3rem; }
+.cross path { fill: none; stroke: #b3261e; stroke-width: 1.25; }
+.bubbles { display: grid; grid-template-columns: 1fr 1fr; width: min(100%, 14rem); }
+.bubble-column { padding: .5rem; text-align: center; }
+.bubble-column + .bubble-column { border-left: 3px solid var(--navy); }
+.bubble-column strong { display: block; padding-bottom: .25rem; border-bottom: 3px solid var(--navy); }
+.bubble-list { display: flex; flex-wrap: wrap; justify-content: center; gap: .375rem; min-height: 3.5rem; padding-top: .5rem; }
+.bubble { display: grid; place-content: center; width: 2.75rem; height: 2.75rem; border: 2px solid #b3261e; border-radius: 50%; background: #fff; font-size: 1.125rem; }
+
+.name-form input { flex: 1 1 14rem; width: auto; min-width: 0; }
+.builder { display: grid; gap: .75rem; justify-items: start; }
+.built { width: 100%; min-height: 4rem; padding: .5rem 1rem; border: 2px solid var(--ink); border-radius: .5rem; font-size: 1.75rem; font-weight: 700; }
+.built.empty { color: #596377; }
+.keys { display: grid; gap: .5rem; width: 100%; }
+.keys .choice { min-height: 3rem; padding: .25rem; }
+.symbols { grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); }
+.numbers { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.numbers .choice { font-size: 1.5rem; }
+.tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 36rem) { .numbers { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

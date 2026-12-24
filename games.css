@@ -73,6 +73,8 @@ div.work-step { border-color: #c3cad8; }
 .pile { display: grid; align-content: start; gap: .5rem; min-height: 5.5rem; padding: .75rem .5rem; border: 2px solid var(--navy); border-radius: .5rem; color: var(--ink); font-size: 1.25rem; cursor: pointer; }
 .pile-0 { background: #ffd9c7; }
 .pile-1 { background: #c9ecf8; }
+.pile-2 { background: #e6d6fa; }
+.pile-3 { background: #cdeecb; }
 .pile:hover { outline: 3px solid var(--navy); }
 .stack { display: flex; justify-content: center; gap: .25rem; min-height: 1.5rem; }
 .stack i { width: 1rem; height: 1.375rem; border: 2px solid var(--navy); border-radius: .1875rem; background: #fff; }
