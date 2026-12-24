@@ -47,6 +47,29 @@ h3 { color: var(--navy); font-size: 2rem; }
 .steps li + li { margin-top: .75rem; }
 .steps li::marker { color: var(--navy); font-weight: 700; }
 
+.button {
+  display: inline-block;
+  min-height: 3rem;
+  padding: .625rem 1.5rem;
+  border: 0;
+  border-radius: .5rem;
+  background: var(--gold);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover { background: #ffd880; }
+.button.plain { box-shadow: inset 0 0 0 2px var(--navy); background: #fff; color: var(--navy); }
+.start { margin: 1.25rem 0 0; text-align: center; }
+.chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.chapters .button { display: block; text-align: center; }
+#practice { margin-top: 2.5rem; scroll-margin-top: 1.5rem; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #f0855c; outline-offset: 3px; }
+
 /* Small screens: art sits above the welcome and below the steps. */
 .art { display: flex; justify-content: space-between; align-items: flex-end; max-width: 50rem; margin: 0 auto; padding: 1rem 1.25rem; }
 .art img { display: block; }
