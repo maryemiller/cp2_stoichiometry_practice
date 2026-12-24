@@ -207,19 +207,35 @@
 #sheet sub { font-size: .7em; line-height: 0; }
 .x { padding: 0 .25rem; border-radius: .25rem; background: #e6d6fa; color: #5b21b6; }
 .attached { padding: 0 .25rem; border-radius: .25rem; background: #ffd9c7; }
-.fraction-line { display: flex; align-items: center; gap: .5rem; }
-.divided { display: grid; justify-items: center; white-space: nowrap; }
-.divide-by { justify-self: stretch; padding: .125rem .25rem 0; border-top: 3px solid var(--ink); text-align: center; }
+.math-text { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; white-space: pre-wrap; }
+#sheet .math-text sub { align-self: flex-end; line-height: 1.2; }
+#lines .long { font-size: 1.0625rem; }
+#lines .long .math-text { flex-wrap: nowrap; }
+.divided { display: inline-grid; justify-items: center; line-height: 1.35; text-align: center; vertical-align: middle; }
+.divide-top { padding: 0 .25rem .125rem; }
+.divide-by { justify-self: stretch; padding: .125rem .25rem 0; border-top: 3px solid currentColor; }
+#variables .divided { font-size: .875rem; }
+#variables .divide-by { border-top-width: 2px; }
+/* The fish: multiply the diagonal, then divide by the number that is left. */
+#lines .fish-line { position: relative; padding: 1.25rem 2.75rem; }
+.fish-line .divided { gap: .5rem; }
+.fish-line .math-text { white-space: pre; word-spacing: .75rem; }
+.fish { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.fish path { fill: none; stroke: #0b7fa8; stroke-width: 3; stroke-linecap: round; opacity: .75; }
+.fish circle { fill: #0b7fa8; }
 .boxed { padding: .125rem .5rem; border: 2px solid var(--ink); border-radius: .25rem; background: #fff; white-space: nowrap; }
-#answers.wide { grid-template-columns: 1fr; }
+#answers.wide, .answers.wide { grid-template-columns: 1fr; }
 .match-form { display: grid; justify-items: start; gap: .75rem; margin-top: 1rem; }
-.match-row { display: grid; grid-template-columns: 3rem auto auto; align-items: center; gap: .5rem; font-weight: 700; }
+.match-row { display: grid; grid-template-columns: minmax(3rem, auto) auto auto; align-items: center; gap: .5rem; font-weight: 700; }
 .match-row input { width: 9rem; min-height: 2.75rem; padding: .25rem .5rem; border: 2px solid #59657c; border-radius: .375rem; }
 .match-row select { min-width: 9rem; max-width: 11rem; }
 .match-row input.wrong, #work-area .number-form input.wrong { border-color: #b58100; background: #ffe58a; }
 .equation-form { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
 .equation-form label { display: grid; justify-items: center; gap: .25rem; color: var(--navy); font-weight: 700; }
 .equation-form .sign { line-height: 2.75rem; }
+.fraction-form { display: grid; gap: .5rem; }
+.fraction-form label + label { padding-top: .5rem; border-top: 3px solid var(--ink); }
+.equation-form:has(.fraction-form) { align-items: center; }
 #work-area form > .choice { margin-top: 1rem; }
 
 /* Small screens: get to the problem faster. */
@@ -234,6 +250,7 @@
   #table input { width: 3.75rem; }
   #balance { font-size: 1.0625rem; }
   #sheet { grid-template-columns: 1fr; }
+  #lines .long { padding-inline: 0; font-size: .9375rem; }
   #lines { padding: .75rem 0 0; border-top: 2px solid #c3cad8; border-left: 0; }
   .side { padding: 2.5rem .25rem .5rem; }
   .side-formulas { gap: 1.5rem .25rem; }

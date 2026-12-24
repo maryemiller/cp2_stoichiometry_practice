@@ -45,6 +45,8 @@ h3 { color: var(--navy); font-size: 2rem; }
 .steps { margin: 0; padding-left: 1.75rem; }
 .steps li { padding-left: .375rem; }
 .steps li + li { margin-top: .75rem; }
+.steps.equations { margin-top: 1.25rem; }
+.reminders sub { line-height: 0; }
 .steps li::marker { color: var(--navy); font-weight: 700; }
 
 .button {

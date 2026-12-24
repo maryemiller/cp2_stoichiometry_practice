@@ -11,4 +11,6 @@ Practice materials for CP2 Chemistry students.
 - `chapter-15-limiting-problems.js`: limiting reactants with solutions.
 - `chapter-10-problems.js`: Chapter 10 enthalpy word problems. Released energy becomes negative by itself.
 - `chapter-10-energy-problems.js`: Chapter 10 energy equation problems (Q = m * c * ΔT). Leave out the number students solve for.
+- `chapter-13-equation-problems.js`: gas laws and the Ideal Gas Law. Leave out the number students solve for.
+- `chapter-15-equation-problems.js`: mass percent, molarity, molality, dilution, and boiling and freezing points.
 - `chapter-9-*problems.js`: Chapter 9 stoichiometry and limiting reactant problems.

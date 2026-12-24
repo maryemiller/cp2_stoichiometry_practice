@@ -64,8 +64,8 @@ function drawQuestion() {
   $("step").textContent = question.step ? `Step ${question.step} of ${$("progress").max}${question.reactant ? ` for ${question.reactant}` : ""}: ${question.title}` : question.title;
   $("progress").hidden = !question.step;
   $("progress").value = question.step || 0;
-  $("ask").textContent = question.ask;
-  $("tip").textContent = question.tip || "";
+  setText($("ask"), question.ask);
+  setText($("tip"), question.tip || "");
   $("tip").hidden = !question.tip;
 
   const area = $("answers");
@@ -79,7 +79,7 @@ function drawQuestion() {
     }));
   } else if (question.type === "number") {
     area.replaceChildren(numberForm(question.right, undefined, (typed) => {
-      if (close(typed, question.right)) correct();
+      if (question.room ? Math.abs(typed - question.right) <= question.room : close(typed, question.right)) correct();
       else miss(typed);
     }));
   } else {

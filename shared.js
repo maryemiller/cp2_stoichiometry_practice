@@ -17,7 +17,7 @@ const raise = (power) => [...String(power)].map((d) => (d === "-" ? "⁻" : "⁰
 
 function show(n) {
   if (n < 0) return `−${show(-n)}`;
-  if (n === 4.184) return "4.184"; // joules in a calorie, exactly as it is on the map
+  if (n === 4.184 || n === 1.858) return String(n); // joules in a calorie and the freezing constant, exactly as they are in class
   // Metric conversions keep their powers of 10, such as 10⁻², the way they look on the map.
   if (problem?.isMetric && n !== 1 && Number.isInteger(Math.log10(n))) return `10${raise(Math.log10(n))}`;
   if (n < 1) return String(Number(n.toPrecision(4)));
@@ -51,8 +51,22 @@ function choices(right, others) {
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
+  if (text !== undefined) setText(node, text);
   return node;
+}
+
+/* Text on the page. K_b gets a small b, {a/b} is drawn as a fraction and [n] is marked. */
+function setText(node, text) {
+  const pieces = String(text).split(/(\{[^{}]*\/[^{}]*\}|\[[^\]]*\]|_[a-z])/);
+  node.replaceChildren(...pieces.filter(Boolean).map((piece) => {
+    if (/^_[a-z]$/.test(piece)) return element("sub", "", piece[1]);
+    if (/^\[.*\]$/.test(piece)) return element("span", "attached", piece.slice(1, -1));
+    if (!/^\{.*\}$/.test(piece)) return piece;
+    const fraction = element("span", "divided");
+    const [top, bottom] = piece.slice(1, -1).split("/");
+    fraction.append(element("span", "divide-top", top), element("span", "visually-hidden", " over "), element("span", "divide-by", bottom));
+    return fraction;
+  }));
 }
 
 /* ---------- Turning a problem into small questions ---------- */
