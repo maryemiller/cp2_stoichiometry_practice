@@ -62,24 +62,24 @@ function buildQuestions(problem) {
   const givenText = (unit) => `${show(given)} ${label(unit)}`;
   questions.push({
     step: 1, title: "Find the pathway",
-    ask: "What do we know?",
+    ask: "What is the given?",
     right: givenText(first),
     options: choices(givenText(first), [givenText(last), ...shuffle(everyUnit).map(givenText)]),
     hint: () => "Find the number in the question. What comes right after it?",
     strongHint: `The question says ${show(given)} ${first[0]} of ${first[1]}.`,
-    because: "This is the number the question gives us.",
-    done: (s) => { s.known = true; s.reached = 1; },
+    because: "The given is the number in the question.",
+    done: (s) => { s.given = true; s.reached = 1; },
   }, {
     step: 1, title: "Find the pathway",
-    ask: "What do we want to find?",
+    ask: "What is the unknown?",
     right: label(last),
     options: unitOptions(last, [first]),
     hint: (choice) => choice === label(first)
-      ? "That is what we already know. What do we want?"
+      ? "That is the given. What is the question asking for?"
       : "Find the words “How many” in the question. What comes next?",
     strongHint: `The question asks: How many ${last[0]} of ${last[1]}?`,
-    because: "This is what the question asks for.",
-    done: (s) => { s.want = true; },
+    because: "The unknown is what the question asks for.",
+    done: (s) => { s.unknown = true; },
   });
 
   for (let i = 1; i < path.length; i++) {
@@ -88,14 +88,14 @@ function buildQuestions(problem) {
     const switching = here[1] !== next[1];
     let hint, strongHint;
     if (switching) {
-      hint = `You are at ${label(here)}. Now switch to the chemical we want.`;
+      hint = `You are at ${label(here)}. Now switch to the chemical in the unknown.`;
       strongHint = `Stay on mol. Switch from ${here[1]} to ${next[1]}.`;
     } else if (next[0] === "mol") {
       hint = `Find ${here[0]} on your map. What is it next to?`;
       strongHint = `${here[0]} is next to mol on the map. Keep the same chemical, ${here[1]}.`;
     } else {
-      hint = "You have the right chemical. What unit do we want?";
-      strongHint = `We want ${next[0]} of ${next[1]}.`;
+      hint = "You have the right chemical. What unit is in the unknown?";
+      strongHint = `The unknown is ${next[0]} of ${next[1]}.`;
     }
     questions.push({
       step: 1, title: "Find the pathway",
@@ -132,9 +132,9 @@ function buildQuestions(problem) {
     slot: "0-top",
     right: givenText(first),
     options: choices(givenText(first), ["1", label(last), givenText(last)]),
-    hint: () => "Start with what we know. Look at “We know” above.",
-    strongHint: `We know ${givenText(first)}. It goes on top.`,
-    because: "We always start with what we know.",
+    hint: () => "Look at the given.",
+    strongHint: `The given is ${givenText(first)}. It goes on top.`,
+    because: "We always start with the given.",
     done: (s) => { s.units["0-top"] = true; s.numbers["0-top"] = true; },
   }, {
     step: 3, title: "Put the given over 1",
@@ -180,26 +180,15 @@ function buildQuestions(problem) {
     });
   });
 
-  // Steps 5 and 6: numbers
-  const pool = [1, ...bars.flatMap((bar) => [bar.top, bar.bottom]), 2, 3, 5];
+  // Steps 5 and 6: numbers, one whole bar at a time
   bars.forEach((bar, index) => {
-    const n = index + 1;
-    for (const place of ["bottom", "top"]) {
-      const unit = path[place === "top" ? n : index];
-      questions.push({
-        step: index === 0 ? 5 : 6,
-        title: index === 0 ? "Match numbers to the units" : "Do it again for the next bar",
-        ask: `What number goes with ${label(unit)}?`,
-        tip: numberTip(bar),
-        slot: `${n}-${place}`,
-        right: show(bar[place]),
-        options: choices(show(bar[place]), [show(bar.top), show(bar.bottom), ...pool.map(show)]),
-        hint: () => numberHint(bar, unit),
-        strongHint: numberFact(bar, unit, bar[place]),
-        because: numberFact(bar, unit, bar[place]),
-        done: (s) => { s.numbers[`${n}-${place}`] = true; },
-      });
-    }
+    const heading = index === 0
+      ? { step: 5, title: "Match numbers to the units" }
+      : { step: 6, title: "Do it again for the next bar" };
+    const talk = bar.use === "ratio"
+      ? ratioQuestions(bar, index + 1, path)
+      : bigNumberQuestions(bar, index + 1, path);
+    questions.push(...talk.map((question) => ({ ...heading, ...question })));
   });
 
   // Step 7: math
@@ -242,7 +231,7 @@ function buildQuestions(problem) {
     right: label(last),
     options: unitOptions(last, path),
     hint: () => "Follow the zigzag to the end. What unit is on top of the last bar?",
-    strongHint: `Look at “We want” above. We want ${label(last)}.`,
+    strongHint: `Look at the unknown. It is ${label(last)}.`,
     because: "It is the last unit in the pathway.",
     done: (s) => { s.finished = true; },
   });
@@ -250,24 +239,110 @@ function buildQuestions(problem) {
   return questions;
 }
 
-function numberTip(bar) {
-  if (bar.use === "mass") return "This bar has g and mol. Use the molar mass.";
-  if (bar.use === "avogadro") return "This bar has mol and mc. Use Avogadro's number.";
-  return "This bar has 2 different chemicals. Use the big numbers in the equation.";
+const WORDS = { g: "grams", mol: "moles", mc: "molecules" };
+const NUMBER_NAMES = ["Molar mass", "Avogadro's number", "Coefficients"];
+
+/* Molar mass and Avogadro's number: which number, where does it go, why, then the 1. */
+function bigNumberQuestions(bar, n, path) {
+  const place = bar.top > bar.bottom ? "top" : "bottom";
+  const otherPlace = place === "top" ? "bottom" : "top";
+  const [unit, chemical] = path[place === "top" ? n : n - 1];
+  const other = path[place === "top" ? n - 1 : n];
+  const big = show(bar[place]);
+  const isMass = bar.use === "mass";
+  const name = isMass ? "molar mass" : "Avogadro's number";
+  const the = isMass ? "the molar mass" : name;
+  const rule = `${isMass ? "Molar mass" : name} always goes with ${WORDS[unit]}.`;
+  const fact = isMass ? `The molar mass of ${chemical} is ${big} g.` : `Avogadro's number is ${big}.`;
+  return [{
+    ask: `This fraction bar has ${WORDS[unit]} (${unit}) and moles (mol). What number do we need?`,
+    slot: `${n}-bar`,
+    right: isMass ? NUMBER_NAMES[0] : NUMBER_NAMES[1],
+    options: NUMBER_NAMES,
+    hint: (choice) => choice === "Coefficients"
+      ? "We use coefficients when both units are moles. Look at the units in the yellow bar."
+      : `Find ${unit} and mol on your map. What is in the box between them?`,
+    strongHint: `${WORDS[unit][0].toUpperCase()}${WORDS[unit].slice(1)} and moles means ${name}.`,
+    because: fact,
+    done: () => {},
+  }, {
+    ask: `Where does ${the} go?`,
+    tip: fact,
+    slot: `${n}-bar`,
+    right: `On the ${place}`,
+    options: ["On the top", "On the bottom"],
+    hint: () => `${rule} Find the ${WORDS[unit]} in the yellow bar.`,
+    strongHint: `${WORDS[unit][0].toUpperCase()}${WORDS[unit].slice(1)} (${unit}) is on the ${place}.`,
+    because: `${big} goes on the ${place}.`,
+    done: (s) => { s.numbers[`${n}-${place}`] = true; },
+  }, {
+    ask: `Why does ${the} go on the ${place}?`,
+    slot: `${n}-${place}`,
+    right: `It always goes with ${WORDS[unit]}`,
+    options: shuffle([
+      `It always goes with ${WORDS[unit]}`,
+      "It always goes with moles",
+      `Big numbers always go on the ${place}`,
+    ]),
+    hint: () => `Look at the yellow box. What unit is next to ${big}?`,
+    strongHint: `${big} is next to ${unit}. That means ${WORDS[unit]}.`,
+    because: rule,
+    done: () => {},
+  }, {
+    ask: "What number goes with moles (mol)?",
+    slot: `${n}-${otherPlace}`,
+    right: "1",
+    options: choices("1", [big, "2", "10"]),
+    hint: (choice) => choice === big
+      ? `We already used ${big}. It goes with ${WORDS[unit]}.`
+      : `${isMass ? "Molar mass" : name} tells us about how many moles?`,
+    strongHint: isMass
+      ? `${big} g is the mass of 1 mol of ${other[1]}.`
+      : `${big} mc is the same as 1 mol.`,
+    because: "In this bar, moles gets a 1.",
+    done: (s) => { s.numbers[`${n}-${otherPlace}`] = true; },
+  }];
 }
 
-function numberHint(bar, [unit, chemical]) {
-  if (bar.use === "ratio") return `Find ${chemical} in the equation. What big number is in front of it?`;
-  return `Look at “Numbers you need.” Find the number next to ${unit}.`;
-}
-
-function numberFact(bar, [unit, chemical], number) {
-  if (bar.use === "ratio") {
-    return number === 1
-      ? `There is no big number in front of ${chemical}. That means 1.`
-      : `The big number in front of ${chemical} is ${show(number)}.`;
-  }
-  return `The number next to ${unit} is ${show(number)}.`;
+/* Moles to moles: which number, where to find it, then one coefficient for each chemical. */
+function ratioQuestions(bar, n, path) {
+  const inEquation = "In the balanced equation";
+  const coefficient = (place) => {
+    const [, chemical] = path[place === "top" ? n : n - 1];
+    const number = bar[place];
+    const fact = number === 1
+      ? `There is no number in front of ${chemical}. That means 1.`
+      : `The number in front of ${chemical} is ${number}.`;
+    return {
+      ask: `What is the coefficient for ${chemical}?`,
+      slot: `${n}-${place}`,
+      right: String(number),
+      options: ["1", "2", "3", "4"],
+      hint: () => `Find ${chemical} in the equation. What big number is in front of it?`,
+      strongHint: fact,
+      because: `${fact} It goes with ${chemical}.`,
+      done: (s) => { s.numbers[`${n}-${place}`] = true; },
+    };
+  };
+  return [{
+    ask: "This fraction bar has moles (mol) and moles (mol). What numbers do we need?",
+    slot: `${n}-bar`,
+    right: NUMBER_NAMES[2],
+    options: NUMBER_NAMES,
+    hint: () => "Look at the yellow bar. It has 2 different chemicals. What do we use to switch chemicals?",
+    strongHint: "Moles and moles means coefficients.",
+    because: "Moles and moles means coefficients.",
+    done: () => {},
+  }, {
+    ask: "Where do we find the coefficients?",
+    slot: `${n}-bar`,
+    right: inEquation,
+    options: shuffle([inEquation, "On the periodic table", "In the given"]),
+    hint: () => "Coefficients are the big numbers in front of the chemicals.",
+    strongHint: "Look right under the question. The balanced equation is there.",
+    because: "Coefficients are the big numbers in front of the chemicals.",
+    done: () => {},
+  }, coefficient("bottom"), coefficient("top")];
 }
 
 /* Every number except the given and the 1s, in the order it goes into the calculator. */
@@ -320,21 +395,8 @@ function startProblem(index) {
   $("question").textContent = problem.question;
   $("equation").textContent = problem.equation || "";
   $("equation").hidden = !problem.equation;
-  drawNumbersYouNeed();
   setFeedback("");
   drawAll();
-}
-
-function drawNumbersYouNeed() {
-  const facts = problem.bars.flatMap((bar, i) => {
-    if (bar.use === "ratio") return [];
-    const other = Math.max(bar.top, bar.bottom);
-    return bar.use === "mass"
-      ? [`1 mol ${problem.path[i][1]} = ${show(other)} g`]
-      : [`1 mol = ${show(other)} mc`];
-  });
-  if (problem.equation) facts.push("Big numbers in the equation. No number means 1.");
-  $("facts").replaceChildren(...facts.map((fact) => element("li", "", fact)));
 }
 
 function drawAll() {
@@ -359,9 +421,9 @@ function drawPicker() {
 
 function drawPathway() {
   const { path, given } = problem;
-  $("know").textContent = state.known ? `${show(given)} ${label(path[0])}` : "?";
-  $("want").textContent = state.want ? label(path[path.length - 1]) : "?";
-  $("pathway").hidden = !state.want;
+  $("given").textContent = state.given ? `${show(given)} ${label(path[0])}` : "?";
+  $("unknown").textContent = state.unknown ? label(path[path.length - 1]) : "?";
+  $("pathway").hidden = !state.unknown;
   const boxes = path.slice(0, state.reached).map((unit, i) => element("li", `unit color-${i}`, label(unit)));
   if (state.reached < path.length) boxes.push(element("li", "unit empty", "?"));
   $("path").replaceChildren(...boxes);
@@ -387,7 +449,7 @@ function drawBars() {
   const row = [];
   path.forEach((_, i) => {
     if (i > 0) row.push(element("span", "sign", "×"));
-    const bar = element("span", "bar");
+    const bar = element("span", `bar${active === `${i}-bar` ? " active" : ""}`);
     if (i === 0) bar.append(cell("0-top", given, 0), cell("0-bottom", 1));
     else bar.append(cell(`${i}-top`, bars[i - 1].top, i), cell(`${i}-bottom`, bars[i - 1].bottom, i - 1));
     row.push(bar);

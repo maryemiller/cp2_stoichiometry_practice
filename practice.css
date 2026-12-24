@@ -23,15 +23,10 @@
 #question { margin: 0; color: var(--ink); font: inherit; font-size: 1.5rem; font-weight: 700; line-height: 1.35; }
 #equation { margin: .75rem 0 0; font-size: 1.375rem; font-weight: 600; }
 
-.notes { display: grid; gap: .5rem 1.5rem; margin: 1rem 0; padding: 1rem; border-radius: .5rem; background: #eef4fc; }
-@media (min-width: 36rem) { .notes { grid-template-columns: auto 1fr; } }
-.notes p, .notes ul { margin: 0; }
-.notes ul { padding: 0; list-style: none; }
-.notes > p { grid-column: 1 / -1; }
+.notes { display: grid; gap: .5rem; margin: 1rem 0; padding: 1rem; border-radius: .5rem; background: #eef4fc; font-weight: 700; }
+.notes p { margin: 0; }
 .notes strong { color: var(--navy); }
-.known span { font-weight: 700; }
 
-#pathway { margin: 1rem 0; font-weight: 700; }
 #path { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0 0; padding: 0; list-style: none; }
 #path li:not(:last-child)::after { content: "→"; position: absolute; right: -1.35rem; color: var(--ink); }
 #path li { position: relative; }
@@ -45,7 +40,7 @@
 .unit.color-3 { background: #cdeecb; }
 .unit.empty { border: 2px dashed #8792a8; }
 
-#bars-scroll { overflow-x: auto; margin: 1rem 0; padding-bottom: .5rem; }
+#bars-scroll { overflow-x: auto; margin: .5rem -.5rem; padding: .5rem; }
 #bars-inner { position: relative; width: max-content; min-width: 100%; }
 #bars { position: relative; display: flex; align-items: center; gap: .625rem; }
 #zigzag { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -74,6 +69,8 @@
 /* The white backing keeps the zigzag line behind the numbers, never through them. */
 .number, .sign { border-radius: .25rem; background: #fff; }
 .active .number { background: none; }
+.bar.active { border-radius: .375rem; background: #ffe58a; outline: 3px solid #b58100; outline-offset: 2px; }
+.bar.active .cell.empty { background: none; }
 .number { padding: 0 .125rem; font-weight: 700; }
 .sign { font-size: 1.5rem; font-weight: 700; }
 .answer { display: flex; align-items: center; gap: .375rem; padding: .5rem; border-radius: .375rem; white-space: nowrap; }
