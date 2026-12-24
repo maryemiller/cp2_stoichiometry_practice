@@ -50,7 +50,6 @@ function moleProblem({ level, question, equation, given, path: words, molarity =
     level, question, equation, given, path, bars,
     molarMasses: Object.fromEntries(everyChemical.map((chemical) => [chemical, molarMass(chemical)])),
     hasMassTable: isChapter8 && hasMass,
-    useE: true,
     numberNames,
     unitBank: inPath.flatMap((chemical) => units.map((unit) => `${unit} ${chemical}`)),
     numberBank: [

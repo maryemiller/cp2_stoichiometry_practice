@@ -272,7 +272,7 @@ function drawAnswerTask() {
       closeHelp();
       showMiss(misses === 1
         ? `Not yet. ${mathHint(problem, typed)}`
-        : `Not yet. Type this into your calculator: ${mathLine(mathSteps(problem))}`, showMe);
+        : `Not yet. Type this into your calculator: ${mathLine(mathSteps(problem), true)}`, showMe);
     }
   }));
 }

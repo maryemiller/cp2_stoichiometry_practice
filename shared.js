@@ -434,9 +434,12 @@ function mathSteps(problem) {
   ]).filter((part) => part.number !== 1);
 }
 
-/* What to type into the calculator, such as "6 × 2 ÷ 3". */
-function mathLine(steps) {
-  const type = (n) => (problem.useE ? show(n).replace(/ × 10(.*)/, () => `E${parts(n).power}`) : show(n));
+/*
+  The math in order, such as "6 × 2 ÷ 3". A calculator screen shows 6.02 × 10²³ as 6.02E23.
+  Everywhere else, write 6.02 × 10²³.
+*/
+function mathLine(steps, isCalculator) {
+  const type = (n) => (isCalculator && isScientific(n) ? `${parts(n).front}E${parts(n).power}` : show(n));
   return type(problem.given) + steps.map((part) => ` ${part.times ? "×" : "÷"} ${type(part.number)}`).join("");
 }
 

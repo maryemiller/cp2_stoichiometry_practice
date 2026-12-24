@@ -55,7 +55,7 @@ function drawMath() {
   if (!started) return;
   const steps = mathSteps(problem);
   $("math-label").textContent = state.math === steps.length ? "Type this:" : "Our math so far:";
-  $("math-line").textContent = mathLine(steps.slice(0, state.math));
+  $("math-line").textContent = mathLine(steps.slice(0, state.math), state.math === steps.length);
 }
 
 function drawQuestion() {
