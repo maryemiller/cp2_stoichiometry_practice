@@ -35,8 +35,7 @@ const link = STARTS
   .at(-1);
 
 if (link && today < SUMMER) {
-  const [number, name] = [...link.children].map((part) => part.textContent);
-  document.getElementById("now-chapter").textContent = `${number}: ${name}`;
+  document.getElementById("now-chapter").innerHTML = link.innerHTML; // the same lettering as the list
   document.getElementById("now-link").href = link.href;
   document.getElementById("now").hidden = false;
 }
