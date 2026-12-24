@@ -142,10 +142,13 @@ function buildQuestions(problem) {
     ask: "What goes on the bottom of the first bar?",
     key: "0-bottom", slot: "0-bottom",
     right: "1",
-    options: choices("1", ["0", show(given), label(last)]),
-    hint: () => "The step says: put the given over …",
-    strongHint: "The bottom of the first bar is always 1.",
-    because: "The bottom of the first bar is always 1.",
+    // The most common mistakes: 1 with a unit, or the given again
+    options: choices("1", [`1 ${label(last)}`, `1 ${label(first)}`, givenText(first)]),
+    hint: (choice) => choice === givenText(first)
+      ? "The given is already on the top. What do we put it over?"
+      : "The number is right. Does the bottom of the first bar need units?",
+    strongHint: "The bottom of the first bar is always just 1. It has no units.",
+    because: "The bottom of the first bar is always just 1. It has no units.",
     done: (s) => { s.numbers["0-bottom"] = true; },
   });
 
