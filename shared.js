@@ -221,7 +221,9 @@ function buildQuestions(problem) {
     right: answer,
     hint: (typed) => mathHint(problem, typed),
     strongHint: "Clear your calculator. Type the math slowly, one part at a time, from left to right. Then press =.",
-    because: "This is what the calculator shows.",
+    because: isScientific(answer) || Math.abs(answer - Number(show(answer))) > 1e-9
+      ? "This is what the calculator shows, rounded."
+      : "This is what the calculator shows.",
     done: (s) => { s.answered = true; },
   });
 

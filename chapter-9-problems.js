@@ -7,21 +7,22 @@
             use     "mass" (molar mass), "ratio" (equation) or "avogadro"
             top     the number that goes with the next unit in the path
             bottom  the number that goes with the unit that zigzags down
+  Givens are decimals with 3 or 4 significant figures, like the ones in class.
   Molar masses use the periodic table rounded to two decimals.
 */
 const PROBLEMS = [
   {
     level: "Warm up",
-    question: "How many g are in 2 mol of H₂O?",
-    given: 2,
+    question: "How many g are in 2.45 mol of H₂O?",
+    given: 2.45,
     path: [["mol", "H₂O"], ["g", "H₂O"]],
     bars: [{ use: "mass", top: 18.02, bottom: 1 }],
   },
   {
     level: "Warm up",
-    question: "How many mol of H₂O can you make from 3 mol of O₂?",
+    question: "How many mol of H₂O can you make from 3.28 mol of O₂?",
     equation: "2 H₂ + O₂ → 2 H₂O",
-    given: 3,
+    given: 3.28,
     path: [["mol", "O₂"], ["mol", "H₂O"]],
     bars: [{ use: "ratio", top: 2, bottom: 1 }],
   },
@@ -38,9 +39,9 @@ const PROBLEMS = [
   },
   {
     level: "Keep going",
-    question: "How many g of NH₃ can you make from 6 mol of H₂?",
+    question: "How many g of NH₃ can you make from 5.64 mol of H₂?",
     equation: "N₂ + 3 H₂ → 2 NH₃",
-    given: 6,
+    given: 5.64,
     path: [["mol", "H₂"], ["mol", "NH₃"], ["g", "NH₃"]],
     bars: [
       { use: "ratio", top: 2, bottom: 3 },
@@ -49,9 +50,9 @@ const PROBLEMS = [
   },
   {
     level: "Challenge",
-    question: "How many mc of Cl₂ do you need to react with 4 mol of Na?",
+    question: "How many mc of Cl₂ do you need to react with 4.38 mol of Na?",
     equation: "2 Na + Cl₂ → 2 NaCl",
-    given: 4,
+    given: 4.38,
     path: [["mol", "Na"], ["mol", "Cl₂"], ["mc", "Cl₂"]],
     bars: [
       { use: "ratio", top: 1, bottom: 2 },
