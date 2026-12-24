@@ -18,12 +18,18 @@ function lettersApart(one, two) {
   return row[two.length];
 }
 
+/* The words in ( ) are extra, so "molarity (M)" is also "molarity" */
+const shortName = (word) => word.replace(/\s*\([^)]*\)/g, "");
+
+/* Real chemistry words that are only 1 or 2 letters away from a vocab word. These are never a spelling mistake. */
+const NOT_SPELLING = ["molality", "polarity", "proton", "orbit", "orbits", "intramolecular forces", "manometer", "entropy"];
+
 /* The best match for a card: how many letters off it is, and whether that is close enough to count */
 function closest(typed, [word, , others = []]) {
-  return [word, ...others].map((one) => {
+  return [word, shortName(word), ...others].map((one) => {
     const name = plainWord(one);
     const apart = lettersApart(typed, name);
-    return { apart, isClose: apart <= (name.length > 6 ? 2 : 1) };
+    return { apart, isClose: apart <= (name.length > 6 ? 2 : name.length > 3 ? 1 : 0) };
   }).sort((one, two) => one.apart - two.apart)[0];
 }
 
@@ -32,6 +38,7 @@ function checkWord(text, card, all) {
   const typed = plainWord(text);
   const mine = closest(typed, card);
   if (mine.apart === 0) return "right";
+  if (NOT_SPELLING.includes(typed)) return "other";
   const rival = all.filter((one) => one !== card).map((one) => closest(typed, one)).sort((one, two) => one.apart - two.apart)[0];
   // Between two words, such as "exdothermic", is not close enough to either one
   if (rival && rival.apart <= mine.apart) return rival.isClose && rival.apart < mine.apart ? "other" : "wrong";
@@ -212,8 +219,9 @@ const VOCAB_QUIZ = (() => {
           help.textContent = "Give me another hint";
         } else if (hints === 2) {
           // "heat" becomes h _ _ _
-          const blanks = card[0].split(" ").map((word) => [...word].map((letter, i) => (i ? "_" : letter)).join(" ")).join("\u00a0\u00a0\u00a0 ");
-          say("shown", blanks, `${card[0].split(" ").map((word) => word.length).join(" + ")} letters`);
+          const words = shortName(card[0]).split(" ");
+          const blanks = words.map((word) => [...word].map((letter, i) => (i && /[a-z0-9]/i.test(letter) ? "_" : letter)).join(" ")).join("\u00a0\u00a0\u00a0 ");
+          say("shown", blanks, `${words.map((word) => word.replace(/[^a-z0-9]/gi, "").length).join(" + ")} letters`);
           help.textContent = "Show me the answer";
         } else {
           say("hint", `The answer is ${card[0]}.`, "You will see this one again.");
@@ -233,7 +241,7 @@ const VOCAB_QUIZ = (() => {
         tries += 1;
         miss();
         if (tries === 2) { say("hint", `The answer is ${card[0]}.`, "You will see this one again."); end(false); return; }
-        say("hint", result === "other" ? "That is a different vocab word. Try one more time, or get a hint." : "Not quite. Try one more time, or get a hint.");
+        say("hint", result === "other" ? "That is a different word. Try one more time, or get a hint." : "Not quite. Try one more time, or get a hint.");
         input.select();
       });
       return [element("p", "quiz-tip", "Type the word."), form];

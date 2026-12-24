@@ -271,3 +271,5 @@ html { scroll-padding-top: 5rem; }
   .search-line { font-size: 1.0625rem; }
   .art-foot img { width: 8rem; }
 }
+/* Very small phones */
+@media (max-width: 21.5rem) { .site-bar { padding-inline: .5rem; gap: .25rem; } .bar-home, .bar-link, .bar-search { padding-inline: .375rem; } }

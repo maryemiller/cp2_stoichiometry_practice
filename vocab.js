@@ -2,6 +2,7 @@
   Vocab for the flashcards, by chapter. Each chapter has small groups, so students can learn a few words at a time.
   To add or change a card: ["word", "definition"]
   Type the Word also takes a shorter name if you add it: ["word", "definition", ["shorter name"]]
+  Words in ( ) are extra. Students do not have to type them.
 */
 const VOCAB = {
   10: {
@@ -28,6 +29,142 @@ const VOCAB = {
       ["exothermic process", "Heat flows out of the system into the surroundings", ["exothermic"]],
       ["first law of thermodynamics", "The total energy of the universe stays the same", ["first law"]],
       ["second law of thermodynamics", "The disorder (entropy) of the universe is always increasing", ["second law"]],
+    ],
+  },
+  11: {
+    "Light and Waves": [
+      ["electromagnetic radiation", "Energy that travels in waves at the speed of light"],
+      ["wavelength", "The distance from one peak to the next peak (or one trough to the next trough) in a wave"],
+      ["frequency", "The number of waves that pass a point each second"],
+      ["photon", "A “particle” of light (electromagnetic radiation)"],
+    ],
+    "Energy Levels and Orbitals": [
+      ["wave mechanical model", "A model of the atom that puts electrons in orbitals, not in circles around the nucleus"],
+      ["quantized energy levels", "Levels where only certain amounts of energy are allowed", ["quantized"]],
+      ["principal energy levels", "The main levels for electrons in an atom, numbered 1, 2, 3, and so on", ["principal energy level"]],
+      ["sublevels", "The smaller parts of a main energy level: s, p, d, and f", ["sublevel"]],
+      ["orbital", "The space in an atom where an electron is likely to be found", ["orbitals"]],
+    ],
+    "Electrons in an Atom": [
+      ["electron configuration", "How the electrons in an atom are arranged in orbitals, such as 1s² 2s²"],
+      ["orbital (box) diagram", "A drawing with boxes for orbitals and arrows for electrons", ["box diagram", "orbital notation"]],
+      ["Pauli exclusion principle", "Two electrons in the same orbital must have opposite spins", ["Pauli principle", "Pauli"]],
+      ["valence electrons", "The electrons in the outermost energy level of an atom", ["valence electron"]],
+      ["core electrons", "The inner electrons of an atom, not in the outermost energy level", ["core electron"]],
+    ],
+    "Periodic Table": [
+      ["metals", "Elements that give up electrons easily. Most are shiny, can be hammered into shapes, and conduct heat and electricity well", ["metal"]],
+      ["nonmetals", "Elements that do not act like metals. They usually take electrons from metals", ["nonmetal"]],
+      ["metalloids", "Elements with some properties of metals and some properties of nonmetals", ["metalloid"]],
+      ["main-group (representative) elements", "Elements in groups 1 to 8. The group number tells how many valence electrons they have", ["representative elements", "main group"]],
+      ["lanthanide series", "The 14 elements after lanthanum. Their 4f orbitals are being filled", ["lanthanides"]],
+      ["actinide series", "The 14 elements after actinium. Their 5f orbitals are being filled", ["actinides"]],
+      ["atomic size", "How big an atom is. It gets larger going down a group and smaller going left to right", ["atomic radius"]],
+      ["ionization energy", "The energy needed to remove an electron from an atom or ion in the gas state"],
+    ],
+  },
+  12: {
+    "Types of Bonds": [
+      ["bond", "The force that holds two atoms together in a compound", ["chemical bond"]],
+      ["ionic bonding", "The attraction between ions with opposite charges", ["ionic bond"]],
+      ["ionic compound", "What forms when a metal reacts with a nonmetal. It is made of cations and anions"],
+      ["covalent bonding", "A type of bonding where atoms share electrons", ["covalent bond"]],
+      ["polar covalent bond", "Atoms share electrons, but not equally. One atom pulls harder than the other", ["polar bond", "polar covalent bonding"]],
+      ["single bond", "Two atoms share 1 pair of electrons"],
+      ["double bond", "Two atoms share 2 pairs of electrons"],
+      ["triple bond", "Two atoms share 3 pairs of electrons"],
+    ],
+    "Lewis Structures": [
+      ["Lewis structure", "A drawing that shows how the valence electrons are arranged in a molecule", ["Lewis dot structure"]],
+      ["octet rule", "Nonmetal atoms are most stable with 8 electrons around them", ["octet"]],
+      ["bonding pair", "A pair of electrons found between two atoms"],
+      ["lone (unshared) pair", "A pair of electrons that stays on one atom and is not part of a bond", ["unshared pair"]],
+      ["resonance", "When more than one correct Lewis structure can be drawn. The real molecule is the average of all of them"],
+      ["resonance structure", "One of the different Lewis structures that can be drawn for the same molecule", ["resonance structures"]],
+    ],
+    "Shape and Polarity": [
+      ["molecular (geometric) structure", "The 3D arrangement of the atoms in a molecule", ["geometric structure", "molecular geometry"]],
+      ["valence shell electron pair repulsion (VSEPR) model", "A model that predicts a molecule's shape. Electron pairs push each other as far apart as they can", ["VSEPR model", "VSEPR", "valence shell electron pair repulsion"]],
+      ["bond angle", "The angle made by two bonds"],
+      ["linear structure", "A molecule with a 180° bond angle", ["linear"]],
+      ["electronegativity", "How strongly an atom in a molecule pulls shared electrons toward itself"],
+      ["dipole moment", "A property of a molecule with a center of positive charge and a center of negative charge", ["dipole"]],
+      ["bond energy", "The energy needed to break a chemical bond"],
+    ],
+  },
+  13: {
+    "Gas Laws": [
+      ["Boyle's law", "At a constant temperature, the volume of a gas goes down when the pressure goes up"],
+      ["Charles's law", "At a constant pressure, the volume of a gas goes up when the temperature in kelvins goes up", ["Charles' law"]],
+      ["Avogadro's law", "Equal volumes of gases at the same temperature and pressure have the same number of particles"],
+      ["combined gas law", "P₁V₁/T₁ = P₂V₂/T₂, when the moles of gas stay the same", ["combined law"]],
+      ["ideal gas law", "PV = nRT"],
+      ["universal gas constant", "R. It equals 0.08206 L·atm/K·mol or 8.314 J/K·mol", ["gas constant"]],
+    ],
+    "Pressure": [
+      ["barometer", "A tool that measures the pressure of the atmosphere"],
+      ["standard atmosphere", "A unit for pressure. One of these equals 760 mm Hg", ["atmosphere", "atm"]],
+      ["mm Hg", "A unit for pressure, also called torr. 760 of these equal 1 atm", ["millimeters of mercury"]],
+      ["torr", "Another name for millimeters of mercury"],
+      ["pascal", "The SI unit for pressure. It equals 1 newton per square meter"],
+      ["partial pressure", "The pressure from just one of the gases in a mixture"],
+    ],
+    "Gases and Temperature": [
+      ["ideal gas", "An imaginary gas that follows PV = nRT exactly. Real gases come close at high temperature or low pressure"],
+      ["kinetic molecular theory", "A model that says a gas is made of tiny particles that are always moving", ["KMT"]],
+      ["standard temperature and pressure (STP)", "0°C and 1 atm", ["STP"]],
+      ["molar volume", "The volume of 1 mole of an ideal gas. It is 22.4 L at 0°C and 1 atm"],
+      ["absolute zero in Celsius", "−273°C", ["absolute zero"]],
+      ["absolute zero in Kelvin", "0 K", ["absolute zero"]],
+    ],
+  },
+  14: {
+    "Intermolecular Forces": [
+      ["intermolecular forces", "Forces between molecules. They are weak compared to bonds", ["IMF", "IMFs"]],
+      ["London dispersion forces", "Weak forces between nonpolar molecules or noble gas atoms, from dipoles that last only a moment", ["LDF", "dispersion forces"]],
+      ["dipole-dipole attraction", "Polar molecules line up with the positive end of one near the negative end of another", ["DDI", "dipole-dipole interaction", "dipole-dipole", "dipole-dipole forces"]],
+      ["hydrogen bonding", "A very strong force between polar molecules that have H bonded to O, N, or F", ["hydrogen bond", "H bonding"]],
+    ],
+    "Solids and Alloys": [
+      ["crystalline solid", "A solid with its particles in a regular pattern", ["crystal"]],
+      ["ionic solid", "A solid made of cations and anions. It conducts electricity when it is dissolved in water"],
+      ["molecular solid", "A solid made of small molecules"],
+      ["atomic solid", "A solid with atoms at the lattice points (the spots in its pattern)"],
+      ["electron sea model", "A model of metals where the valence electrons are shared and move around freely", ["electron sea", "sea of electrons"]],
+      ["alloy", "A substance with a mixture of elements that has the properties of a metal"],
+      ["interstitial alloy", "Small atoms fill some of the holes between the metal atoms", ["interstitial"]],
+      ["substitutional alloy", "Some metal atoms are replaced by other metal atoms of about the same size", ["substitutional"]],
+    ],
+    "Changing State": [
+      ["condensation", "The change from a gas to a liquid"],
+      ["vaporization (evaporation)", "The change from a liquid to a gas", ["evaporation"]],
+      ["heating/cooling curve", "A graph of temperature and time as a substance is heated or cooled at a steady rate", ["heating curve", "cooling curve"]],
+      ["molar heat of fusion", "The energy needed to melt 1 mole of a solid", ["heat of fusion"]],
+      ["molar heat of vaporization", "The energy needed to turn 1 mole of a liquid into a gas", ["heat of vaporization"]],
+      ["vapor pressure", "The pressure of the gas above a liquid in a closed container at equilibrium"],
+      ["normal boiling point", "The temperature where the vapor pressure of a liquid is exactly 1 atm", ["boiling point"]],
+      ["normal freezing point", "The temperature where a solid melts or a liquid freezes at 1 atm", ["freezing point", "normal melting point", "melting point"]],
+    ],
+  },
+  15: {
+    "Parts of a Solution": [
+      ["solution", "A mixture that is the same all the way through (homogeneous)"],
+      ["solute", "The substance that gets dissolved"],
+      ["solvent", "The substance that does the dissolving"],
+      ["aqueous solution", "A mixture where water does the dissolving", ["aqueous"]],
+    ],
+    "How Much Is Dissolved": [
+      ["concentrated solution", "A solution with a large amount of solute", ["concentrated"]],
+      ["dilute", "A solution with a small amount of solute", ["dilute solution"]],
+      ["saturated", "A solution with as much solute as it can dissolve", ["saturated solution"]],
+      ["unsaturated solution", "A solution that can still dissolve more solute", ["unsaturated"]],
+    ],
+    "Concentration and Reactions": [
+      ["molarity (M)", "Moles of solute per liter of solution"],
+      ["normality (N)", "Equivalents of solute per liter of solution"],
+      ["mass percent", "The percent of the total mass that comes from one part of a mixture or compound", ["percent by mass", "percent mass"]],
+      ["dilution", "Adding solvent to lower the concentration of a solution"],
+      ["neutralization reaction", "A reaction between an acid and a base", ["neutralization", "acid-base reaction"]],
     ],
   },
 };
