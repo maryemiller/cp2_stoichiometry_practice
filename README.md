@@ -7,7 +7,7 @@ Practice materials for CP2 Chemistry students.
 - `chapters.js`: every chapter, its practice, its games and its search words. The title bar, search, left pane and home page cards all use this list. When you add a page, add it here too.
 - `site.js`, `site.css`: the look (title bar, search and left pane) on every page.
 - `home.js`: the games and topics on the home page.
-- `images/ch2.svg` and so on: the picture on each chapter card. `images/ch2-title.svg` and so on: the chapter number in the left pane. `images/title-*.svg`: the site name in the title bar.
+- `images/ch2.svg` and so on: the picture on each chapter card. `images/ch2-title.svg` and so on: the chapter number in the left pane. `images/game-*.svg`: the picture for each kind of game. `images/title-*.svg`: the site name in the title bar.
 - `images/icon.svg`: the logo on the browser tab. `icon-32.png` and `icon-180.png` are the same picture for browsers and phones that need a PNG.
 - `ch2.html`, `ch6.html` and so on: one page for each chapter, with reminders and links to its practice.
 - `chapter-2-problems.js`: Chapter 2 conversions. To add one, give the number and the pathway.
