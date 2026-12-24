@@ -60,7 +60,7 @@ function balancing(source) {
   const each = { ...source, formulas, isNoReaction, reactants: left };
   each.units = [...new Set(formulas.filter((f) => !f.side).flatMap((f) => f.pieces.flatMap((p) => p.counts.map(([unit]) => unit))))];
   const isHidden = source.products || source.metals;
-  each.question = {
+  each.question = source.student ? "Another student balanced this equation. Check their work." : {
     basic: "Balance this equation.",
     combustion: "This is a combustion reaction. Find the products. Then balance the equation.",
     double: isHidden
@@ -103,7 +103,7 @@ function countWork(side, unit, coefs) {
 
 /* ---------- Drawing the equation and the list ---------- */
 
-const blank = () => ({ shows: !problem.products && !problem.metals, coefs: [], history: [{}, {}], phases: [] });
+const blank = () => ({ shows: !problem.products && !problem.metals, hasList: Boolean(problem.student), coefs: [...(problem.student || [])], history: [{}, {}], phases: [] });
 
 /* Adds the newest count beside the old one. */
 function record(s, side, units, coefs) {
@@ -487,20 +487,22 @@ function doubleQuestions(before) {
   The 2 checks at the end of every problem. Students often mix up the coefficients (in front) and
   the counts (at the bottom), so the wrong answers use the wrong set of numbers.
 */
-function finalChecks() {
-  const { answer, units } = problem;
-  const front = answer.join(",\u00a0"); // stays on one line
-  const totals = units.map((unit) => countOn(0, unit, answer));
+function finalChecks(coefs = problem.answer) {
+  const { units } = problem;
+  const front = coefs.join(",\u00a0"); // stays on one line
+  const totals = units.map((unit) => countOn(0, unit, coefs));
   const bottom = units.map((unit, i) => `${unit}\u00a0=\u00a0${totals[i]}`).join(", ");
-  const allOnes = answer.every((n) => n === 1);
+  const allOnes = coefs.every((n) => n === 1);
 
   const equal = `Yes, both sides have ${bottom}`;
   const usedFront = allOnes ? `Yes, because ${front} are all the same` : `No, ${front} are not equal`;
   const isMixed = new Set(totals).size > 1;
   const usedList = `No, ${units.slice(0, -1).join(", ")} and ${units.at(-1)} have different counts`;
 
+  const canSimplify = coefs.every((n) => n % 2 === 0);
   const share = [2, 3].find((n) => totals.every((total) => total % n === 0));
   const simple = "No, they are simplified";
+  const byTwo = "Yes, divide them all by 2";
   const usedCounts = share && `Yes, divide ${[...new Set(totals)].join(", ")} by ${share}`;
 
   return [{
@@ -512,20 +514,63 @@ function finalChecks() {
       : `${units[0]} only has to match ${units[0]}. Compare each line on the left to the same line on the right.`),
     strongHint: `Go line by line. ${units[0]} is ${totals[0]} on the left and ${totals[0]} on the right. Do the rest match too?`,
     because: "The counts are equal, so the equation is balanced.",
-    done: () => {},
+    done: (s) => { s.arrows = []; },
   }, {
     title: "Check 2 of 2: The coefficients", ask: "Can you simplify the coefficients?",
-    tip: `Coefficients are the big numbers in front. A blank means 1. They are ${front}.`, slot: "all-coefs",
-    right: simple, options: shuffle([simple, "Yes, divide them all by 2", usedCounts || "Yes, divide them all by 3"]),
+    tip: `Coefficients are the big numbers in front.${coefs.includes(1) ? " A blank means 1." : ""} They are ${front}.`, slot: "all-coefs",
+    right: canSimplify ? byTwo : simple, options: shuffle([simple, byTwo, usedCounts || "Yes, divide them all by 3"]),
     hint: (choice) => {
-      if (choice === usedCounts) return `${[...new Set(totals)].join(", ")} ${totals.length > 1 && new Set(totals).size > 1 ? "are counts" : "is a count"}. We only simplify the coefficients in front.`;
+      if (choice === usedCounts) return `${[...new Set(totals)].join(", ")} ${isMixed ? "are counts" : "is a count"}. We only simplify the coefficients in front.`;
+      if (choice === simple) return `Look at ${front}. Is there a number that divides all of them?`;
       const by = Number(choice.match(/\d/)[0]);
-      return `Try it with ${front}. Does ${answer.find((n) => n % by)} divide evenly by ${by}?`;
+      return `Try it with ${front}. Does ${coefs.find((n) => n % by)} divide evenly by ${by}?`;
     },
-    strongHint: answer.includes(1) ? "One coefficient is 1. We can't make 1 any smaller." : `Look at ${front}. No number divides all of them.`,
-    because: `The coefficients ${front} are the smallest whole numbers.`,
+    strongHint: canSimplify ? `The coefficients are ${front}. They are all even.`
+      : coefs.includes(1) ? "One coefficient is 1. We can't make 1 any smaller." : `Look at ${front}. No number divides all of them.`,
+    because: canSimplify ? `The coefficients ${front} are all even, so 2 divides all of them.` : `The coefficients ${front} are the smallest whole numbers.`,
     done: () => {},
   }];
+}
+
+/* Checking another student's work. It is balanced, but it can be simplified. */
+function studentQuestions() {
+  const { student, answer, units, formulas } = problem;
+  const right = answer.join(", ");
+  const all = [0, 1].flatMap((side) => units.map((unit) => ({ side, unit })));
+  const text = [0, 1].map((side) => `${sideName(side)}: ${units.map((unit) => `${unit} = ${countOn(side, unit, answer)}`).join(", ")}`).join("; ");
+  const big = Math.max(...student);
+  return [
+    ...[0, 1].map((side) => typedCounts({
+      title: "Count their work", side, units, coefs: student, ask: `Count everything on the ${sideName(side)} side.`,
+      tip: "The coefficient multiplies everything after it.", because: `Those are the counts on the ${sideName(side)}.`,
+      done: (s) => record(s, side, units, student),
+    })),
+    ...finalChecks(student),
+    {
+      title: "Simplify", ask: "Divide each coefficient by 2. What do you get?",
+      tip: `The coefficients are ${student.join(",\u00a0")}.`, slot: "all-coefs",
+      right, options: choices(right, [
+        student.map((n) => (n === big ? n / 2 : n)).join(", "),
+        student.map((n) => n * 2).join(", "),
+        student.map((n) => (n > 2 ? n - 2 : n)).join(", "),
+      ]),
+      hint: () => "Divide every coefficient by 2. Don't skip any.",
+      strongHint: `Start with ${formulas[0].chemical}. ${student[0]} ÷ 2 = ${answer[0]}.`,
+      because: `The new coefficients are ${right}.`,
+      done: (s) => { s.coefs = [...answer]; s.arrows = answer.map((_, i) => i).filter((i) => answer[i] > 1); },
+    },
+    {
+      title: "Adjust the counts", ask: "The coefficients changed. What are the new counts?",
+      tip: "The coefficient multiplies everything after it. A blank means 1.",
+      right: text, text,
+      draw: (area, onRight, onMiss) => area.replaceChildren(countForm(all, answer, onRight, onMiss)),
+      hint: ([wrong]) => `${sideHint(wrong)} ${countsHint(wrong, answer)}`,
+      strongHint: ([wrong]) => `Count ${wrong.unit} on the ${sideName(wrong.side)} like this: ${countWork(wrong.side, wrong.unit, answer)}.`,
+      because: "The old counts are crossed out. Now check 2 things again.",
+      done: (s) => { all.forEach(({ side, unit }) => record(s, side, [unit], answer)); },
+    },
+    ...finalChecks(),
+  ];
 }
 
 /* ---------- Questions before balancing ---------- */
@@ -590,6 +635,7 @@ function reactionQuestions() {
 }
 
 function guidedQuestions() {
+  if (problem.student) return studentQuestions();
   const questions = [];
   if (problem.metals) questions.push(...reactionQuestions());
   if (problem.isNoReaction) return questions;

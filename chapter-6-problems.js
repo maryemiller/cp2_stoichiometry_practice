@@ -12,6 +12,8 @@
   rules      The solubility rule for each formula, in order.
   metals     Single displacement: [the metal that is alone, the one in the compound].
              The higher one on the activity series decides if there is a reaction.
+  student    Guided only: another student's coefficients. They are balanced but not simplified.
+             The page checks their work, so there are no steps.
   everyStep  Guided only: asks for every count one at a time.
 */
 const BURN = { right: "CO₂ + H₂O" };
@@ -43,6 +45,7 @@ const SETS = {
       level: "Challenge", equation: "Al(OH)₃ + H₂SO₄ → Al₂(SO₄)₃ + H₂O", together: ["SO₄"], answer: [2, 3, 1, 6],
       steps: [["Al", "Al(OH)₃", 2], ["SO₄", "H₂SO₄", 3], ["H", "H₂O", 6]],
     },
+    { level: "Check the work", equation: "SO₂ + O₂ → SO₃", student: [4, 2, 4], answer: [2, 1, 2] },
   ],
   "basic-independent": [
     { level: "Warm up", equation: "Na + Cl₂ → NaCl", answer: [2, 1, 2] },
@@ -71,6 +74,7 @@ const SETS = {
       level: "Challenge", equation: "CH₄O + O₂ → CO₂ + H₂O", products: BURN, answer: [2, 3, 2, 4],
       steps: [["H", "H₂O", 2], "double", ["O", "O₂", 3]],
     },
+    { level: "Check the work", equation: "C₆H₁₂ + O₂ → CO₂ + H₂O", student: [2, 18, 12, 12], answer: [1, 9, 6, 6] },
   ],
   "combustion-independent": [
     { level: "Warm up", equation: "C₂H₄ + O₂ → CO₂ + H₂O", products: BURN, answer: [1, 3, 2, 2] },
