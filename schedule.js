@@ -34,7 +34,8 @@ const link = STARTS
   .at(-1);
 
 if (link && today < SUMMER) {
-  document.getElementById("now-chapter").innerHTML = link.innerHTML;
-  document.getElementById("now-link").href = link.href;
+  const parts = [...link.querySelectorAll(".visually-hidden, .number, strong")].map((part) => part.cloneNode(true));
+  document.getElementById("now-chapter").append(...parts);
+  document.getElementById("now-link").href = link.getAttribute("href");
   document.getElementById("now").hidden = false;
 }
