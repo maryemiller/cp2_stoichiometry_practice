@@ -42,7 +42,7 @@ function goTo(next) {
   drawPicker();
   drawWork(chosen, stage === "path");
   $("task").hidden = stage === "done";
-  $("masses").hidden = stage !== "numbers" || !problem.molarMasses;
+  if ($("masses")) $("masses").hidden = stage !== "numbers";
   $("finish").hidden = stage !== "done";
   if (stage === "path") drawPathTask();
   if (stage === "units" || stage === "numbers") drawBarsTask();
@@ -240,7 +240,7 @@ function checkBars() {
 }
 
 function drawMolarMasses() {
-  if (!problem.molarMasses) return;
+  if (!$("masses")) return;
   $("mass-list").replaceChildren(...Object.entries(problem.molarMasses)
     .map(([chemical, mass]) => element("li", "", `${chemical} = ${mass.toFixed(2)} g`)));
   $("masses").open = false;

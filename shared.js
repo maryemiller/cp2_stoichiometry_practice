@@ -122,6 +122,7 @@ function buildQuestions(problem) {
       hint: (choice) => {
         if (choice === label(here)) return `We are already at ${label(here)}. Move one arrow on your map.`;
         if (choice === label(last)) return "That is where we end. We can't jump there yet. Move one arrow on your map.";
+        if (path.slice(0, i - 1).map(label).includes(choice)) return `We came from ${choice}. Keep going toward ${label(last)}.`;
         return hint;
       },
       strongHint,
