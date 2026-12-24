@@ -4,7 +4,7 @@
   question  The word problem.        notes  Lines under it, such as the equation and the pathway.
   steps     The work. Each has name, text and ok (why it is right). after is how it looks once the mistake is fixed.
             isNew is for a step the student left out.
-            draw(isFixed) makes a picture to show in place of text (Chapter 12).
+            draw(isFixed) makes a picture to show in place of text (Chapters 12 and 14).
   wrong     Which step has the mistake (0 is the first).
   clue      The hint after two misses.
   fix       ask, right, others, hint and because
@@ -726,7 +726,79 @@ function polarToFix(formula) {
   });
 }
 
+/* ---------- Chapter 14: intermolecular forces and types of solids ---------- */
+
+/*
+  Going down the forces flowchart. type is what the student did:
+  "polarity" (picked the wrong side), "hydrogen" (wrong about the H) or "end" (followed the wrong arrow at the end).
+*/
+function forceToFix(formula, type) {
+  const one = makeForce(formula);
+  const { isPolar, hasStrongH, force, whyPolar: why, whyH } = one;
+  const saidPolar = type === "polarity" ? !isPolar : isPolar;
+  const saidH = type === "hydrogen" ? !hasStrongH : hasStrongH;
+  const polarWord = (polar) => (polar ? "Polar" : "Nonpolar");
+  const hydrogen = (polar, strong) => (!polar ? "Skip this box" : strong ? "Yes" : "No");
+  const said = type === "end" ? forceNamed(force.short === "H-B" ? "DDI" : "H-B") : forceNamed(!saidPolar ? "LDF" : saidH ? "H-B" : "DDI");
+  const pair = (wrong, right) => ({ text: wrong, after: wrong === right ? undefined : right });
+  const steps = [
+    { name: "Lewis structure", text: formula, draw: () => one.draw(0.85), ok: "The Lewis structure is right." },
+    { name: "Polar or nonpolar?", ...pair(polarWord(saidPolar), polarWord(isPolar)), ok: why },
+    { name: "H bonded to O, N, or F?", ...pair(hydrogen(saidPolar, saidH), hydrogen(isPolar, hasStrongH)), ok: isPolar ? whyH : "Nonpolar molecules skip this box." },
+    { name: "Force", ...pair(said.name, force.name), ok: "It follows the flowchart." },
+  ];
+  const fixes = {
+    polarity: { ask: `Is ${formula} polar or nonpolar?`, right: polarWord(isPolar), others: [polarWord(!isPolar)], hint: "Check for lone pairs on the center atom and different surrounding atoms.", because: `Yes! ${why} It is ${polarWord(isPolar).toLowerCase()}.` },
+    hydrogen: {
+      ask: "Is there an H bonded to O, N, or F?", right: `${hasStrongH ? "Yes" : "No"}. ${whyH}`, others: [hasStrongH ? "No. There is no H bonded to O, N, or F." : "Yes. The H is bonded to O, N, or F."],
+      hint: "Find each H. Follow its bond to the next atom.", because: `Yes! ${whyH}`,
+    },
+    end: { ask: "Which force is it?", right: force.name, others: FORCE_TYPES.filter((each) => each !== force).map((each) => each.name), hint: `It is polar. Follow the “${hasStrongH ? "yes" : "no"}” arrow.`, because: `Yes! ${whyH}` },
+  };
+  return {
+    question: `Which intermolecular force is present in ${formula}?`, notes: ["Use your flowchart."], steps, wrong: steps.findIndex((step) => step.after),
+    clue: { polarity: "Check the first box on the flowchart.", hydrogen: "Look at what each H is bonded to.", end: "Follow the last arrow on the flowchart." }[type], fix: fixes[type], answers: [said.name, force.name],
+  };
+}
+
+/* type: "count" (counted atoms, not elements), "kind" (mixed up metals and nonmetals) or "end" (followed the wrong arrow) */
+function solidToFix(formula, type) {
+  const one = makeSolid(formula);
+  const { isOne, kind, solid, count, whyCount, whyKind } = one;
+  const swap = (list, item) => list.find((each) => each !== item);
+  const saidOne = type === "count" ? !isOne : isOne;
+  const saidKind = type === "count" ? TWO_KINDS[1] : type === "kind" ? swap(isOne ? ONE_KIND : TWO_KINDS, kind) : kind;
+  const solidFor = (single, each) => SOLID_TYPES[(single ? 0 : 2) + (single ? ONE_KIND : TWO_KINDS).indexOf(each)];
+  const said = solidFor(saidOne, type === "end" ? swap(isOne ? ONE_KIND : TWO_KINDS, kind) : saidKind);
+  const pair = (wrong, right) => ({ text: wrong, after: wrong === right ? undefined : right });
+  const steps = [
+    { name: "How many elements?", ...pair(saidOne ? "1" : "2 or more", count), ok: whyCount },
+    { name: "Metal or nonmetal?", ...pair(saidKind, kind), ok: whyKind },
+    { name: "Type of solid", ...pair(`${said} solid`, `${solid} solid`), ok: "It follows the flowchart." },
+  ];
+  const fixes = {
+    count: { ask: `How many elements are in ${formula}?`, right: "1", others: ["2 or more"], hint: "Count the different elements, not the atoms.", because: `Yes! ${whyCount}` },
+    kind: { ask: `What is ${formula} made of?`, right: kind, others: [swap(isOne ? ONE_KIND : TWO_KINDS, kind)], hint: "Metals are left of the staircase on your periodic table.", because: `Yes! ${whyKind}` },
+    end: { ask: "Which type of solid is it?", right: solid, others: SOLID_TYPES.filter((each) => each !== solid), hint: `Follow the arrow for ${kind.toLowerCase()}.`, because: `Yes! ${isOne ? `A ${kind.toLowerCase()}` : kind} makes ${/^[AI]/.test(solid) ? "an" : "a"} ${solid.toLowerCase()} solid.` },
+  };
+  return {
+    question: `What type of solid does ${formula} form?`, notes: ["Use your flowchart."], steps, wrong: steps.findIndex((step) => step.after),
+    clue: { count: "Check the first box on the flowchart.", kind: "Look at your periodic table.", end: "Follow the last arrow on the flowchart." }[type], fix: fixes[type], answers: [`${said} solid`, `${solid} solid`],
+  };
+}
+
 const MISTAKES = {
+  "14-forces": [
+    () => forceToFix(pickOne(["PCl₃", "PH₃", "H₂S", "OF₂"]), "polarity"),
+    () => forceToFix(pickOne(["CF₄", "SO₃", "CO₂", "C₃H₈"]), "polarity"),
+    () => forceToFix(pickOne(["CHF₃", "CH₂O", "CH₃OCH₃"]), "hydrogen"),
+    () => forceToFix(pickOne(["CH₃OH", "N₂H₄", "HF", "NH₂F"]), "hydrogen"),
+    () => forceToFix(pickOne(["CH₃NH₂", "H₂O₂", "CHCl₃", "HCl"]), "end"),
+    () => solidToFix(pickOne(["O₂", "I₂", "S₈"]), "count"),
+    () => solidToFix(pickOne(["MgO", "Fe₂O₃", "CaF₂"]), "kind"),
+    () => solidToFix(pickOne(["SO₂", "PCl₃", "NH₃"]), "kind"),
+    () => solidToFix(pickOne(["Al", "Zn", "Si", "Au"]), "end"),
+  ],
   2: [
     () => convert(["ft", "in"], [{ in: 12, ft: 1 }], 0, "upside down"),
     () => convert(["in", "ft", "yd"], [{ in: 12, ft: 1 }, { ft: 3, yd: 1 }], 1, "wrong units"),

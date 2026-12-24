@@ -67,6 +67,40 @@ h3 { color: var(--navy); font-size: 2rem; }
 .button.plain { box-shadow: inset 0 0 0 2px var(--navy); background: #fff; color: var(--navy); }
 .back { display: inline-block; margin-right: 1.25rem; padding: .5rem 0; color: #fff; font-weight: 600; }
 
+/* The menu in the upper left of every page (menu.js) */
+.menu { position: relative; z-index: 3; padding: .75rem 1.25rem 0; }
+.menu-button { display: inline-flex; align-items: center; gap: .625rem; min-height: 2.75rem; padding: .375rem 1rem; border: 2px solid #fff; border-radius: .5rem; background: var(--navy); color: #fff; font: inherit; font-size: 1.125rem; font-weight: 700; cursor: pointer; }
+.menu-button:hover, .menu-button[aria-expanded="true"] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.menu-icon { width: 1.25rem; height: .875rem; border: solid currentColor; border-width: 3px 0; background: linear-gradient(currentColor, currentColor) center / 100% 3px no-repeat; }
+.menu-list { position: absolute; top: calc(100% + .375rem); left: 1.25rem; width: min(26rem, calc(100vw - 2.5rem)); max-height: min(36rem, calc(100vh - 5rem)); margin: 0; padding: .375rem; overflow-y: auto; border-radius: .75rem; background: #fff; box-shadow: 0 .5rem 2rem rgb(0 0 0 / .4); list-style: none; }
+.menu-list a { display: block; padding: .5rem .75rem; border-radius: .5rem; color: var(--navy); font-size: 1.0625rem; line-height: 1.35; text-decoration: none; }
+.menu-list a:hover { background: #fff1d6; }
+.menu-list a[aria-current] { background: #ffe58a; }
+.menu-list span { color: #48536a; }
+
+/* Chapter 14 flowcharts (flowcharts.js) */
+.flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: 1rem 0; color: var(--ink); line-height: 1.25; text-align: center; }
+.flow-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.flow-spot { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.flow-spot:first-child { grid-template-rows: 1fr; justify-self: center; }
+.flow-from { align-self: end; color: var(--navy); font-size: .9375rem; font-weight: 700; }
+.flow-from::after { content: "↓"; display: block; line-height: 1; }
+.flow-box { display: grid; place-content: center; padding: .5rem .375rem; border: 2px solid var(--ink); background: #fff; font-size: 1rem; font-weight: 600; }
+.flow-end { border-style: dashed; }
+.flow .on .flow-box { border-color: #2c7a34; background: #dcf5dc; }
+.flow .now .flow-box { border-color: #b58100; background: #ffe58a; }
+.flow-scale { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-weight: 700; }
+.flow-scale span:first-child { flex: 1; display: flex; align-items: center; gap: .5rem; }
+.flow-scale span:first-child::after { content: ""; flex: 1; height: 3px; background: linear-gradient(90deg, #c3cad8, var(--navy)); }
+.flow-scale span:last-child::before { content: "→ "; }
+@media (max-width: 36rem) {
+  .flow { gap: .375rem .25rem; }
+  .flow-box { padding: .375rem .125rem; font-size: .8125rem; }
+  .flow-from { font-size: .75rem; }
+  .flow-4 .flow-end { font-size: .75rem; }
+}
+@media (max-width: 22rem) { .flow-4 .flow-end, .flow-4 .flow-from { font-size: .625rem; } .flow-3 .flow-end { font-size: .75rem; } }
+
 /* Home page: the box for the current chapter, then the list of chapters */
 #now { border: .375rem solid var(--gold); text-align: center; }
 #now h2 { color: var(--navy); }
@@ -99,10 +133,10 @@ h3 { color: var(--navy); font-size: 2rem; }
 
 /* Wide screens: art moves to the side margins. */
 @media (min-width: 80rem) {
-  .welcome { padding-top: 3rem; }
+  .welcome { padding-top: 1.5rem; }
   main { padding-bottom: 3rem; }
   .art { position: absolute; left: 0; right: 0; max-width: none; padding: 2rem; }
-  .art-top { top: 0; align-items: flex-start; }
+  .art-top { top: 3.5rem; align-items: flex-start; }
   .art-bottom { bottom: 0; }
   .art-top img { width: 13rem; height: auto; }
   .art-bottom img { width: 14rem; }

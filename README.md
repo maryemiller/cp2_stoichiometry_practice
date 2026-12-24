@@ -4,6 +4,8 @@ CP2 Chemistry Stoichiometry Practice
 Practice materials for CP2 Chemistry students.
 
 - `schedule.js`: chapter start dates for the "What We're Working On Now" box on the home page. Change them each school year.
+- `menu.js`: the menu in the upper left of every page.
+- `images/icon.svg`: the logo on the browser tab. `icon-32.png` and `icon-180.png` are the same picture for browsers and phones that need a PNG.
 - `ch2.html`, `ch6.html` and so on: one page for each chapter, with reminders and links to its practice.
 - `chapter-2-problems.js`: Chapter 2 conversions. To add one, give the number and the pathway.
 - `chapter-3-problems.js`: Chapters 3 & 4 isotopes and ionic compounds. For an isotope, give the symbol, the neutrons and what students see. For an ionic compound, give the 2 elements.
@@ -24,6 +26,7 @@ Practice materials for CP2 Chemistry students.
 - `lewis.js`: the Chapter 12 rules, the shape chart and the drawings. `lewis-practice.js` runs the practice.
 - `chapter-13-equation-problems.js`: gas laws and the Ideal Gas Law. Leave out the number students solve for.
 - `chapter-14-problems.js`: Chapter 14 heating curves. Give the mass and the two temperatures. The line segments and answers are worked out.
+- `chapter-14-forces-problems.js`: intermolecular forces and types of solids. Give the formula. `forces.js` works out the answers, `flowcharts.js` draws the flowcharts and `forces-practice.js` runs the practice.
 - `climb.js`: the Heating Curve Climb game for Chapter 14.
 - `fix-problems.js`, `sort-cards.js`, `match-pairs.js`: what is in the Fix the Mistake, Sort It and Matching games, by chapter. `fix.js`, `sort.js` and `match.js` run them.
 - `polyatomic.js`: lets students keep polyatomic ions together or separate them in the Chapter 6 games.

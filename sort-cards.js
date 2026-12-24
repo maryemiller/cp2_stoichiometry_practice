@@ -2,7 +2,7 @@
   Cards for Sort It, by chapter. Each round deals 5 from each pile, so keep at least 5 in each.
   inARound changes how many cards are dealt from all the piles together.
   goes changes "goes in" in the hint.
-  draw makes a picture to go under the text (Chapter 12).
+  draw makes a picture to go under the text (Chapters 12 and 14).
   text is the card, why explains it, and short is its name in the hint (leave it out to use text).
 */
 const PREFIXED = { m: ["cm", "mm", "km", "dm", "hm", "dam"], g: ["cg", "mg", "kg", "dg", "dag"], L: ["mL", "cL", "dL", "hL"] };
@@ -175,6 +175,18 @@ const SORTS = {
       const one = makeMolecule(formula);
       return { text: formula, short: formula, goes: "is", pile: one.isPolar ? "Polar" : "Nonpolar", why: whyPolar(one), draw: () => drawLewis(one.drawing, { isShaped: true }) };
     }),
+  },
+  "14-forces": {
+    piles: ["LDF", "DDI", "H-B"], inARound: 9, ask: "Use your flowchart. Which force is it?",
+    cards: () => FORCE_EXAMPLES.map(makeForce).map(({ formula, force, isPolar, whyPolar: why, whyH, draw }) => ({
+      text: formula, short: formula, goes: "has", pile: force.short, why: `${why} It is ${isPolar ? "polar" : "nonpolar"}.${isPolar ? ` ${whyH}` : ""}`, draw,
+    })),
+  },
+  "14-solids": {
+    piles: ["Metallic", "Covalent Network", "Ionic", "Molecular"], inARound: 12, ask: "Use your flowchart. Which type of solid is it?",
+    cards: () => SOLID_EXAMPLES.map(makeSolid).map(({ formula, solid, whyCount, whyKind }) => ({
+      text: formula, short: formula, goes: "is", pile: solid, why: `${whyCount} ${whyKind}`,
+    })),
   },
   14: {
     piles: ["Slanted", "Flat"], ask: "Is this line segment slanted or flat?",
