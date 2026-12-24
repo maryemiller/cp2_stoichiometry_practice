@@ -393,3 +393,64 @@ button.orbital-box:hover { background: #eef4fc; }
   .sections .choice, .raised .choice { min-width: 0; padding: .125rem; }
   .sections .choice { font-size: 1rem; }
 }
+
+/* Chapter 12: one row of the class practice table, the drawings and the shape chart */
+#worksheet { margin: 1.25rem 0; }
+.sheet { display: grid; border: 1px solid #59657c; font-size: 1rem; }
+.sheet-lewis { grid-template-columns: 6rem 10rem 1fr; }
+.sheet-geometry { grid-template-columns: 6rem 1fr 10rem 6.5rem; }
+.sheet-polarity { grid-template-columns: 6rem 1fr 8rem; }
+.sheet-mixed { grid-template-columns: 5.25rem 5rem minmax(0, 1fr) 8rem 5rem 6.25rem; }
+.sheet-cell { display: grid; grid-template-rows: auto 1fr; min-width: 0; border: 1px solid #59657c; }
+.sheet-title { padding: .375rem; border-bottom: 1px solid #59657c; background: #eef4fc; color: var(--navy); font-size: .9375rem; font-weight: 700; line-height: 1.25; }
+.sheet-mixed .sheet-title, .sheet-geometry .sheet-title { min-height: 3.125rem; font-size: .875rem; }
+.sheet-body { align-self: center; padding: .5rem .375rem; font-weight: 700; text-align: center; }
+.sheet-cell.active { background: #ffe58a; outline: 3px solid #b58100; outline-offset: -2px; }
+.cell-molecule strong { font-size: 1.25rem; font-weight: 700; white-space: nowrap; }
+.cell-valence .filled { font-size: 1.5rem; }
+.cell-geometry .sheet-body { display: grid; gap: .5rem; text-align: left; }
+.sheet .blank { display: inline-block; min-width: 2.5rem; border-bottom: 2px solid var(--ink); text-align: center; }
+.cell-geometry .sheet-line:last-child .blank { display: block; }
+.cell-polar .sheet-body { white-space: nowrap; }
+.sheet-body, .chart-shape { grid-template-columns: minmax(0, 1fr); }
+.cell-polar span { padding: .25rem; border: 2px solid transparent; border-radius: 50%; }
+.cell-polar .circled { border-color: #b3261e; }
+.lewis { display: block; max-width: 100%; height: auto; margin: 0 auto; overflow: visible; }
+.lewis text { fill: var(--ink); font: 700 26px Inter, system-ui, sans-serif; text-anchor: middle; }
+.lewis line { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.lewis .no-bond { stroke: #8792a8; stroke-dasharray: 1 7; }
+.lewis circle { fill: var(--ink); }
+.structures-title { margin: 1rem 0 .5rem; color: var(--navy); font-weight: 700; text-align: center; }
+.structures { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
+.structures .lewis { margin: 0; padding: .25rem; border: 2px solid #c3cad8; border-radius: .5rem; }
+.builder:has(.lewis-board) { grid-template-columns: minmax(0, 1fr); }
+.lewis-board { position: relative; justify-self: center; max-width: 100%; }
+.lewis-board .lewis { width: 100% !important; }
+.lewis-board button { position: absolute; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; transform: translate(-50%, -50%); }
+.lewis-board .atom-button { width: 2.75rem; height: 2.75rem; }
+.lewis-board .bond-button { width: 2.375rem; height: 2.375rem; }
+.lewis-board button:hover { background: rgb(11 127 168 / .16); }
+.chart { display: grid; grid-template-columns: 3.5rem repeat(3, minmax(0, 1fr)); gap: .375rem; }
+.chart-head { display: grid; place-content: center; border-radius: .25rem; color: var(--navy); font-size: 1rem; font-weight: 700; white-space: nowrap; }
+.chart-head.now { background: #ffe58a; }
+.chart .chart-shape { display: grid; justify-items: center; align-content: center; min-width: 0; padding: .375rem .125rem; font-size: .9375rem; line-height: 1.25; }
+.chart-shape .lewis { margin-bottom: .25rem; }
+.match-form .match-row:has(select) { grid-template-columns: minmax(8rem, auto) auto; }
+@media (max-width: 47.99rem) {
+  .sheet-mixed { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sheet-mixed .sheet-title, .sheet-geometry .sheet-title { min-height: 0; }
+  .sheet-mixed .cell-lewis { grid-column: 1 / -1; }
+  .sheet-mixed .cell-geometry { grid-row: span 2; }
+}
+@media (max-width: 36rem) {
+  .sheet-lewis, .sheet-geometry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sheet-lewis .cell-lewis, .sheet-geometry .cell-lewis { grid-column: 1 / -1; }
+  .sheet-geometry .cell-molecule { grid-column: 1 / -1; }
+  .sheet-polarity { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sheet-polarity .cell-lewis { grid-column: 1 / -1; grid-row: 2; }
+  .chart { grid-template-columns: 2.375rem repeat(3, minmax(0, 1fr)); gap: .25rem; }
+  .chart-head { font-size: .8125rem; }
+  .chart .chart-shape { padding-inline: 0; font-size: .8125rem; }
+}
+@media (max-width: 24rem) { .chart .chart-shape { font-size: .75rem; } }
+@media (max-width: 22rem) { .chart .chart-shape { font-size: .625rem; } }

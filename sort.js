@@ -25,6 +25,7 @@ function startSort() {
     $("progress").value = sorted;
     $("ask").textContent = deck[0].ask || ask;
     setText($("card"), deck[0].text);
+    if (deck[0].draw) $("card").append(deck[0].draw());
     animate($("card"), "deal");
     $("piles").replaceChildren(...piles.map((pile, i) => {
       const button = element("button", `pile pile-${i}`);

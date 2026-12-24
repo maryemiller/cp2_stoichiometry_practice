@@ -1,4 +1,4 @@
-/* Chapters 3, 4 and 11: name, atomic number and atomic mass, from the periodic table. Students memorize 1 to 36. */
+/* Chapters 3, 4, 11 and 12: name, atomic number and atomic mass, from the periodic table. Students memorize 1 to 36. */
 const ELEMENT_LIST = {
   H: ["hydrogen", 1, 1.01], He: ["helium", 2, 4], Li: ["lithium", 3, 6.94], Be: ["beryllium", 4, 9.01], B: ["boron", 5, 10.81],
   C: ["carbon", 6, 12.01], N: ["nitrogen", 7, 14.01], O: ["oxygen", 8, 16], F: ["fluorine", 9, 19], Ne: ["neon", 10, 20.18],

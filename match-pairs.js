@@ -1,6 +1,6 @@
 /*
   Pairs for Matching. Each page picks its set with data-set. deal() makes the pairs for one round.
-  Each pair has left, right and hint. Every right side in a round must be different.
+  Each pair has left, right and hint. draw makes a picture to show in place of left (Chapter 12). Every right side in a round must be different.
 */
 const makePair = ([left, right, hint]) => ({ left, right, hint });
 const dealSix = (list) => shuffle(list).slice(0, 6).map(makePair);
@@ -139,6 +139,13 @@ const MATCHES = {
       ["Slanted", "Q = m * c * ΔT", "Slanted line segments use Q = m * c * ΔT."],
       ["Flat", "Q = m * ΔH", "Flat line segments use Q = m * ΔH."],
     ]),
+  },
+  12: {
+    ask: "Match each shape to its geometry and bond angle.",
+    deal: () => shuffle(SHAPES).slice(0, 6).map((shape) => ({
+      left: `B = ${shape.b}, LP = ${shape.lp}`, right: shapeText(shape), draw: () => drawShape(shape, 0.6),
+      hint: `Count again. This one has B = ${shape.b} and LP = ${shape.lp}.`, because: `B = ${shape.b} and LP = ${shape.lp} is ${shapeText(shape)}.`,
+    })),
   },
   15: {
     ask: "Match each number to what it is.",

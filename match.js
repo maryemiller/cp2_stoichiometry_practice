@@ -18,6 +18,10 @@ function startMatch() {
       $(side).replaceChildren(...shuffle(pairs).map((pair) => {
         const card = element("button", "choice match-card", pair[side]);
         card.type = "button";
+        if (side === "left" && pair.draw) {
+          card.replaceChildren(pair.draw());
+          card.setAttribute("aria-label", pair.left);
+        }
         card.setAttribute("aria-pressed", "false");
         card.addEventListener("click", () => tap(side, pair, card));
         return card;

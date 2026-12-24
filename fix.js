@@ -58,6 +58,7 @@ function startFix() {
       }
       if (isWrong && when !== "find") row.classList.add(when === "fix" ? "mistake" : "repaired");
       row.append(element("span", "work-name", step.name), element("span", "work-text", when === "fixed" ? step.after || step.text : step.text));
+      if (step.draw) row.lastChild.replaceChildren(step.draw(when === "fixed"));
       const li = element("li");
       li.append(row);
       return li;

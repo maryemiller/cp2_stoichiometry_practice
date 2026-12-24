@@ -4,6 +4,7 @@
   question  The word problem.        notes  Lines under it, such as the equation and the pathway.
   steps     The work. Each has name, text and ok (why it is right). after is how it looks once the mistake is fixed.
             isNew is for a step the student left out.
+            draw(isFixed) makes a picture to show in place of text (Chapter 12).
   wrong     Which step has the mistake (0 is the first).
   clue      The hint after two misses.
   fix       ask, right, others, hint and because
@@ -615,6 +616,116 @@ function exceptionToFix(symbol) {
   };
 }
 
+/* ---------- Chapter 12 ---------- */
+
+/*
+  A whole row of the practice table. mistake says what the student did:
+  count (the wrong number of valence electrons), drawing (the wrong structure), b and lp, or isPolar.
+  Everything after the mistake follows from it.
+*/
+function lewisToFix(formula, mistake, { clue, fix }) {
+  const one = makeMolecule(formula);
+  const { center, valence, sum, drawing } = one;
+  const drawn = mistake.drawing || drawing;
+  const sitesOf = (each) => [each.outers.length + each.centerPairs, each.centerPairs];
+  const [b, lp] = [mistake.b, mistake.lp].map((n, i) => n ?? sitesOf(drawn)[i]);
+  const shape = findShape(b, lp);
+  const isPolar = mistake.isPolar ?? (lp > 0 || !one.isSame);
+  const polarWord = (polar) => (polar ? "Polar" : "Nonpolar");
+  const pair = (wrong, right) => ({ text: wrong, after: wrong === right ? undefined : right });
+  const steps = [
+    { name: "Valence electrons", ...pair(mistake.count || `${sum} = ${valence}`, `${sum} = ${valence}`), ok: `${sum} = ${valence}` },
+    ...(mistake.count ? [] : [{
+      name: "Lewis structure", text: describeDrawing(drawn), after: mistake.drawing ? describeDrawing(drawing) : undefined,
+      draw: (isFixed) => drawLewis(isFixed ? drawing : drawn, { scale: 0.85 }), ok: `It has ${valence} electrons, and every atom is full.`,
+    }]),
+    { name: "Sites", ...pair(`B = ${b}, LP = ${lp}`, `B = ${one.b}, LP = ${one.lp}`), ok: `Count the bonds and lone pairs on ${center}.` },
+    { name: "Geometry", ...pair(shapeText(shape), shapeText(one.shape)), ok: `That is the shape for B = ${one.b} and LP = ${one.lp}.` },
+    { name: "Polarity", ...pair(polarWord(isPolar), polarWord(one.isPolar)), ok: whyPolar(one) },
+  ];
+  return {
+    question: `Fill in the table for ${formula}.`, notes: ["B = bonding sites. LP = lone pairs on the center atom."], steps,
+    wrong: steps.findIndex((step) => step.after), clue, fix: typeof fix === "function" ? fix(one) : fix,
+    answers: mistake.count ? [mistake.count, `${sum} = ${valence}`].map((text) => `${text.split(" = ")[1]} valence electrons`)
+      : [`${shapeText(shape)}, ${polarWord(isPolar)}`, `${shapeText(one.shape)}, ${polarWord(one.isPolar)}`],
+  };
+}
+
+/* The charge went the wrong way. */
+function chargeToFix(formula) {
+  const { sum, valence, charge, isNegative } = makeMolecule(formula);
+  const noCharge = sum.slice(0, sum.lastIndexOf(isNegative ? "+" : "−")).trim();
+  const wrongSum = `${noCharge} ${isNegative ? "−" : "+"} ${charge}`;
+  const wrongTotal = valence + (isNegative ? -2 : 2) * charge;
+  return lewisToFix(formula, { count: `${wrongSum} = ${wrongTotal}` }, {
+    clue: "Look at the charge.",
+    fix: {
+      ask: "How many valence electrons should there be?", right: `${sum} = ${valence}`, others: [`${noCharge} = ${valence + (isNegative ? -charge : charge)}`],
+      hint: `${formula} has a ${isNegative ? "negative" : "positive"} charge. That changes the electrons.`, because: `Yes! ${isNegative ? "Negative charge → add electrons." : "Positive charge → subtract electrons."}`,
+    },
+  });
+}
+
+/* The student forgot to finish the center atom's octet. */
+function octetToFix(formula) {
+  const { drawing, center, lp } = makeMolecule(formula);
+  const count = (n) => `Add ${n} lone pair${n === 1 ? "" : "s"} to ${center}`;
+  return lewisToFix(formula, { drawing: { ...drawing, centerPairs: 0 } }, {
+    clue: `Count the electrons around ${center}.`,
+    fix: {
+      ask: "How do we fix the drawing?", right: count(lp), others: [count(lp === 1 ? 2 : 1), "Add 1 more bond"],
+      hint: `${center} needs 8 electrons. It has ${8 - 2 * lp} now.`, because: `Yes! Now ${center} has 8 electrons.`,
+    },
+  });
+}
+
+/* B got an octet, but B = 6. */
+function boronToFix(formula) {
+  const { drawing } = makeMolecule(formula);
+  return lewisToFix(formula, { drawing: { ...drawing, centerPairs: 1 } }, {
+    clue: "B is one of the exceptions.",
+    fix: { ask: "How do we fix the drawing?", right: "Take the lone pair off B", others: ["Add another lone pair to B", "Change a bond to a double bond"], hint: "B = 6. How many electrons does it have now?", because: "Yes! B = 6, so 3 bonds is enough." },
+  });
+}
+
+/* The student did not do step 5. */
+function reduceToFix(formula) {
+  const { drawings, valence, extra } = makeMolecule(formula);
+  const total = countDrawn(drawings[0]);
+  return lewisToFix(formula, { drawing: drawings[0] }, {
+    clue: "Count the electrons in the drawing. Do they match the valence electrons?",
+    fix: {
+      ask: `The drawing has ${total} electrons. It should have ${valence}. What do we do?`, right: `Remove 2 lone pairs, then add a bond${extra === 2 ? ". Do it 2 times" : ""}`, others: ["Add another lone pair", "Add a bond and keep every lone pair"],
+      hint: "We need fewer electrons, but every atom still needs an octet.", because: `Yes! Now the drawing has ${valence} electrons.`,
+    },
+  });
+}
+
+/* The wrong B or LP. type: "double" (a double bond counted as 2 sites), "bonds only" or "no lone pairs" */
+function sitesToFix(formula, type) {
+  const { b, lp, center, outers, extra } = makeMolecule(formula);
+  const text = (sites, lone) => `B = ${sites}, LP = ${lone}`;
+  const [wrongB, wrongLp] = type === "double" ? [b + extra, lp] : type === "bonds only" ? [outers.length, 0] : [b, 0];
+  return lewisToFix(formula, { b: wrongB, lp: wrongLp }, {
+    clue: type === "double" ? "Look at the double bond. How many sites is it?" : `Look for lone pairs on ${center}.`,
+    fix: {
+      ask: "What should B and LP be?", right: text(b, lp), others: [text(b + 1, lp), text(b, lp + 1)].filter((each) => each !== text(wrongB, wrongLp)),
+      hint: type === "double" ? "A double bond is only 1 place, so it is 1 site." : `Lone pairs on ${center} count for B and for LP.`,
+      because: `Yes! ${center} has ${outers.length} places with a bond and ${lp} lone pair${lp === 1 ? "" : "s"}.`,
+    },
+  });
+}
+
+function polarToFix(formula) {
+  const { isPolar, isSame, lp, center } = makeMolecule(formula);
+  const reasons = [`Polar, because there ${lp > 1 ? "are lone pairs" : "is a lone pair"} on ${center}`, `Polar, because there are different atoms around ${center}`, `Nonpolar, because there are no lone pairs on ${center} and the atoms around it are the same`];
+  const right = lp ? 0 : isSame ? 2 : 1;
+  return lewisToFix(formula, { isPolar: !isPolar }, {
+    clue: `Look for lone pairs on ${center} or different surrounding atoms.`,
+    fix: { ask: "Which one is right?", right: reasons[right], others: reasons.filter((_, i) => i !== right), hint: "Look at the drawing. Check the center atom. Then check the atoms around it.", because: `Yes! ${reasons[right]}.` },
+  });
+}
+
 const MISTAKES = {
   2: [
     () => convert(["ft", "in"], [{ in: 12, ft: 1 }], 0, "upside down"),
@@ -699,6 +810,17 @@ const MISTAKES = {
     }),
     () => nobleGasToFix(pickOne(["Br", "As", "Se"])),
     () => exceptionToFix(pickOne(["Cr", "Cu"])),
+  ],
+  12: [
+    () => chargeToFix(pickOne(["PH₄¹⁺", "H₃O¹⁺"])),
+    () => chargeToFix(pickOne(["SO₄²⁻", "PO₄³⁻", "ClO₃¹⁻"])),
+    () => octetToFix(pickOne(["PCl₃", "NH₃", "H₂O", "OF₂"])),
+    () => boronToFix(pickOne(["BCl₃", "BH₃", "BBr₃"])),
+    () => reduceToFix("CO₂"),
+    () => sitesToFix(pickOne(["CO₂", "CH₂O", "SO₃"]), "double"),
+    () => sitesToFix(pickOne(["NCl₃", "PBr₃"]), "bonds only"),
+    () => sitesToFix(pickOne(["H₂S", "OCl₂"]), "no lone pairs"),
+    () => polarToFix(pickOne(["PH₃", "CH₃Cl", "CHF₃", "CCl₄", "SO₃"])),
   ],
   14: [
     () => heatingToFix([coldStart(), warmEnd()], 2, "constant"),

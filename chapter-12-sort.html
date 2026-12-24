@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chapter 12 Sort It - Mrs. Miller's CP2 Chemistry</title>
+  <meta name="description" content="Chapter 12 Sort It for CP2 Chemistry students.">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="practice.css">
+  <link rel="stylesheet" href="games.css">
+</head>
+<body class="practice sort" data-set="12">
+  <!-- Decorative chemistry art -->
+  <div class="art art-top" aria-hidden="true">
+    <img src="images/rings.svg" alt="">
+    <img src="images/atoms.svg" alt="">
+  </div>
+
+  <header class="welcome">
+    <nav><a class="back" href="ch12.html">← Chapter 12</a> <a class="back" href="index.html">Home</a></nav>
+    <h1>
+      <span class="visually-hidden">Sort It</span>
+      <span class="lettering gold" aria-hidden="true">
+        <svg viewBox="0 -950 2814 1250"><g transform="scale(1 -1)"><path transform="translate(20)" d="M473 574Q467 608 428 640Q390 671 338 682Q285 693 246 676Q207 659 191 615Q176 574 198 542Q211 525 237 503Q255 488 297 459V458Q345 425 367 406Q409 371 433 337Q502 237 452 117Q415 30 322 -3Q243 -31 160 -8Q68 17 27 90Q-22 176 24 280L161 220Q152 199 152 183Q152 173 157 165Q168 146 200 137Q238 126 272 139Q303 150 313 175Q324 201 322 220Q321 235 310 251Q297 269 271 290Q253 306 211 336H210Q164 369 141 387Q101 421 77 454Q7 551 50 667Q89 772 187 814Q269 849 368 829Q460 810 528 752Q607 686 621 597Z"/><path transform="translate(689)" d="M364 636Q295 638 244 568Q187 491 180 376Q173 261 223 185Q274 107 377 101Q499 95 571 171Q638 242 640 350Q642 461 573 540Q499 625 364 636ZM363 796Q572 784 694 645Q747 584 774 507Q801 430 800 348Q799 266 770 192Q741 117 688 61Q628 -2 546 -33Q465 -64 368 -58Q278 -54 206 -14Q135 27 89 97Q10 218 20 386Q30 547 115 663Q162 727 226 762Q290 797 363 796Z"/><path transform="translate(1537)" d="M456 545Q430 584 394 604Q357 623 318 620Q281 617 250 592Q219 567 199 522L205 -48L45 -50L36 834L196 836Q196 792 197 747Q247 774 305 779Q388 786 464 747Q541 708 590 632Z"/><path transform="translate(2174)" d="M355 399 568 406 573 257 361 250 371 -13 221 -19 211 245 20 239 15 388Q110 392 205 395L188 831L338 837Z"/></g></svg>
+        <svg viewBox="0 -950 964 1250"><g transform="scale(1 -1)"><path transform="translate(20)" d="M38 803H252L253 662L218 661L222 128H257V-14H48V128H80L76 661H39Z"/><path transform="translate(324)" d="M355 399 568 406 573 257 361 250 371 -13 221 -19 211 245 20 239 15 388Q110 392 205 395L188 831L338 837Z"/></g></svg>
+      </span>
+    </h1>
+  </header>
+
+  <main>
+    <noscript><p class="panel">Please turn on JavaScript to play the game.</p></noscript>
+
+    <div id="app" hidden>
+      <div class="panel">
+        <p class="scores">Streak: <span id="streak">0</span> Best streak: <span id="best">0</span></p>
+
+        <section id="play">
+          <p id="step"></p>
+          <progress id="progress" aria-labelledby="step"></progress>
+          <h2 id="ask" class="question" tabindex="-1"></h2>
+          <div id="card" aria-live="polite"></div>
+          <div id="piles"></div>
+          <div id="feedback" class="feedback" role="status"></div>
+        </section>
+
+        <section id="finish" hidden>
+          <h3 id="finish-title" tabindex="-1">You did it!</h3>
+          <div id="stars" role="img"></div>
+          <p id="result"></p>
+          <div class="actions">
+            <button type="button" class="button" id="again">Play again</button>
+            <a class="button plain" href="ch12.html">Back to Chapter 12</a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div class="art art-bottom" aria-hidden="true">
+    <img src="images/glassware.svg" alt="">
+    <span class="right">
+      <img src="images/biphenyl.svg" alt="">
+      <img src="images/flask-and-beaker.svg" alt="">
+    </span>
+  </div>
+
+  <script src="shared.js"></script>
+  <script src="equations.js"></script>
+  <script src="heating.js"></script>
+  <script src="chemicals.js"></script>
+  <script src="games.js"></script>
+  <script src="limiting-numbers.js"></script>
+  <script src="lewis.js"></script>
+  <script src="sort-cards.js"></script>
+  <script src="sort.js"></script>
+  <script>startSort();</script>
+</body>
+</html>

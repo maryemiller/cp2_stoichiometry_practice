@@ -2,6 +2,7 @@
   Cards for Sort It, by chapter. Each round deals 5 from each pile, so keep at least 5 in each.
   inARound changes how many cards are dealt from all the piles together.
   goes changes "goes in" in the hint.
+  draw makes a picture to go under the text (Chapter 12).
   text is the card, why explains it, and short is its name in the hint (leave it out to use text).
 */
 const PREFIXED = { m: ["cm", "mm", "km", "dm", "hm", "dam"], g: ["cg", "mg", "kg", "dg", "dag"], L: ["mL", "cL", "dL", "hL"] };
@@ -167,6 +168,13 @@ const SORTS = {
         ...[`Copper warms up from ${c[0]} to ${c[1]}.`, `Water warms up from ${d[0]} to ${d[1]}.`].map(card("Positive", warms)),
       ];
     },
+  },
+  12: {
+    piles: ["Polar", "Nonpolar"], ask: "Is this molecule polar or nonpolar?",
+    cards: () => Object.keys(MOLECULES).filter((formula) => formula !== "O₃").map((formula) => {
+      const one = makeMolecule(formula);
+      return { text: formula, short: formula, goes: "is", pile: one.isPolar ? "Polar" : "Nonpolar", why: whyPolar(one), draw: () => drawLewis(one.drawing, { isShaped: true }) };
+    }),
   },
   14: {
     piles: ["Slanted", "Flat"], ask: "Is this line segment slanted or flat?",
