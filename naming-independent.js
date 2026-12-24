@@ -62,10 +62,15 @@ function drawType() {
   const area = element("div", "answers");
   $("work-area").append(area);
   const { typeName } = problem;
-  const why = `${whyThisType()} It is ${problem.type === 4 ? "an acid" : typeName}.`;
+  const why = isAmmonium() ? whyThisType() : `${whyThisType()} It is ${problem.type === 4 ? "an acid" : typeName}.`;
   drawChoices(area, { options: COMPOUND_TYPES, right: typeName }, () => finishStage(`Yes! ${why}`), () => {
     misses += 1;
     const { first, firstName } = problem;
+    if (isAmmonium()) {
+      setFeedback(`Not yet. ${misses === 1 ? "The first part is ammonium, a polyatomic ion. Which type does it act like?" : why}`, "hint",
+        misses >= 3 ? () => finishStage(why, "shown") : undefined);
+      return;
+    }
     setFeedback(`Not yet. ${misses === 1 ? `The first element is ${firstName}${problem.give === "formula" ? `, ${first}` : ""}. What kind of element is it?` : TYPE_HINTS[problem.type - 1]}`, "hint",
       misses >= 3 ? () => finishStage(why, "shown") : undefined);
   });
@@ -187,11 +192,13 @@ function drawNameBox() {
 /* An ion can keep its parentheses when there is only 1. */
 const tidyFormula = (text) => text.replace(/\(([^)]*)\)(?![₀-₉])/g, "$1");
 
+const lettersOnly = (text) => text.replace(/[₀-₉()]/g, "");
+
 function formulaHint(built) {
   const { type, first, second, raw, rawFormula, counts, formula, isIon, simplifies, firstName, ide } = problem;
   const write = (a, b) => withCount(first, a) + withCount(second, b);
-  if (isIon && built === formula.replace(/[()]/g, "")) return `There is more than 1 ${second}. Put it in parentheses.`;
-  if (!built.replace(/[()]/g, "").startsWith(first)) return `Start with the symbol for ${firstName}.`;
+  if (built === formula.replace(/[()]/g, "")) return `There is more than 1 ${isAmmonium() && counts[0] > 1 ? first : second}. Put it in parentheses.`;
+  if (!built.replace(/[()]/g, "").startsWith(first)) return isAmmonium() ? "Start with ammonium. Find it on your polyatomic ion sheet." : `Start with the symbol for ${firstName}.`;
   if (type === 3) {
     if (built === write(counts[1], counts[0])) return "That is criss crossed. Type 3 does not criss cross.";
     const by = commonFactor(...counts);
@@ -199,7 +206,7 @@ function formulaHint(built) {
     return built.includes(second) ? "The prefixes tell the small numbers. No prefix means 1." : `Check the symbol for ${NONMETALS[second][0]}.`;
   }
   if (simplifies && built === rawFormula) return "Good criss cross! Now simplify.";
-  if (!built.includes(second) || (!isIon && built.replace(/[₀-₉]/g, "") !== first + second)) {
+  if (!built.includes(second) || (!isIon && lettersOnly(built) !== lettersOnly(first + second))) {
     return isIon ? `Find ${ide} on your polyatomic ion sheet.` : `The second part is ${NONMETALS[second][0]}. Check its symbol.`;
   }
   if (built === write(raw[1], raw[0])) return "Each charge number goes down to the OTHER one.";

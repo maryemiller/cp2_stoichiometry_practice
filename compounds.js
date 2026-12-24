@@ -57,6 +57,7 @@ const withCharge = (symbol, n, sign) => `${IONS[symbol] ? `(${symbol})` : symbol
 /*
   Works out everything about a compound.
     Type 1     compound("Ca", "Cl")
+    Ammonium   compound("NH₄", "Cl")          acts like Type 1
     Type 2     compound("Fe", "Br", 3)        3 is the charge of the metal
     Type 3     compound("P", "Br", [2, 6])    how many of each
     Acid       compound("H", "Cl")
@@ -77,6 +78,11 @@ function compound(first, second, extra) {
     Object.assign(each, {
       type: 4, firstName: "hydrogen", firstCharge: 1, words: ["hydro", `${NONMETALS[second][3]} acid`],
       firstWhy: "It starts with hydrogen.",
+    });
+  } else if (first === "NH₄") {
+    Object.assign(each, {
+      type: 1, firstName: "ammonium", firstCharge: 1, words: ["ammonium", nonmetalIde],
+      firstWhy: "NH₄ is ammonium. Ammonium acts like Type 1.",
     });
   } else if (first in TYPE_1_METALS) {
     const [name, own, column] = TYPE_1_METALS[first];

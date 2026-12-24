@@ -90,9 +90,24 @@ const TYPE_HINTS = [
 ];
 
 /* Why it is this type. A name problem says the name, so it does not give away the symbol. */
-const whyThisType = () => (problem.give === "name" && problem.type < 4 ? problem.firstWhy.replace(problem.first, capital(problem.firstName)) : problem.firstWhy);
+const isAmmonium = () => problem.first === "NH₄";
+const whyThisType = () => (isAmmonium() ? "Ammonium acts like Type 1." : problem.give === "name" && problem.type < 4 ? problem.firstWhy.replace(problem.first, capital(problem.firstName)) : problem.firstWhy);
+
+function ammoniumQuestion() {
+  const see = problem.give === "formula" ? "NH₄" : "ammonium";
+  const right = "A polyatomic ion";
+  return {
+    title: "First part", ask: `Look at ${see}. What is it?`, slot: "given-0",
+    right, options: ["1 element", right],
+    hint: () => (problem.give === "formula" ? "How many elements are in NH₄?" : "Is ammonium on your periodic table, or on your polyatomic ion sheet?"),
+    strongHint: `${capital(see)} is on your polyatomic ion sheet.`,
+    because: "Ammonium is a polyatomic ion, and it acts like Type 1.",
+    done: () => {},
+  };
+}
 
 function firstQuestion() {
+  if (isAmmonium()) return ammoniumQuestion();
   const { type, first, firstName, give, typeName, words } = problem;
   const see = give === "formula" ? first : type === 4 ? "“hydro”" : words[0];
   const right = KINDS[type - 1];
@@ -132,10 +147,10 @@ function firstNameQuestion() {
   // Names with the same first letter are the best wrong answers.
   const others = shuffle(list).sort((a, b) => (b[0] === firstName[0]) - (a[0] === firstName[0]));
   return {
-    title: "Name the first element", ask: `What is the name of ${first}?`, slot: "answer-0",
-    right: firstName, options: choices(firstName, others),
-    hint: () => `Find ${first} on your periodic table.`,
-    strongHint: `${first} is number ${ATOMIC_NUMBERS[first]} on your periodic table.`,
+    title: isAmmonium() ? "Name the first part" : "Name the first element", ask: `What is the name of ${first}?`, slot: "answer-0",
+    right: firstName, options: choices(firstName, isAmmonium() ? ["nitrate", "nitride", "hydroxide"] : others),
+    hint: () => `Find ${first} on your ${isAmmonium() ? "polyatomic ion sheet" : "periodic table"}.`,
+    strongHint: isAmmonium() ? "It is the only one on your sheet with a + charge." : `${first} is number ${ATOMIC_NUMBERS[first]} on your periodic table.`,
     because: `${first} is ${firstName}.${type === 2 ? " It still needs a Roman numeral." : ""}`,
     done: (s) => { s.answers[0] = type === 2 ? `${firstName} (?)` : firstName; },
   };
@@ -268,7 +283,7 @@ function wholeNameQuestion() {
         if (choice.includes("(")) return "Type 1 does not need a Roman numeral.";
         return choice.endsWith(withPrefix(Math.max(counts[1], 2), ide)) ? "Type 1 does not use prefixes." : `The second part is ${ide}. Check the ending.`;
       },
-      "Write the metal. Then write the second part, just like we named it.",
+      "Write the name of the first part. Then write the second part, just like we named it.",
     ],
     2: [
       [`${firstName} ${ide}`, ...[counts[0], counts[1], charge, firstCharge + 1].filter((n) => n !== firstCharge).map((n) => `${firstName} (${ROMAN[n]}) ${ide}`), `${firstName} ${withPrefix(Math.max(counts[1], 2), ide)}`],
@@ -310,13 +325,14 @@ function chargeQuestion(i) {
   const others = i && isIon
     ? [...lookalikes(symbol).map((ion) => withCharge(ion, IONS[ion][1], IONS[ion][2] || "⁻")), withCharge(nonmetalIn(symbol), NONMETALS[nonmetalIn(symbol)][2], "⁻"), withCharge(symbol, other, "⁻"), withCharge(symbol, n, "⁺")]
     : [withCharge(symbol, other, SIGNS[i]), withCharge(symbol, n, SIGNS[1 - i]), withCharge(guessSymbol(fullName), n, SIGNS[i]), withCharge(symbol, n + 1, SIGNS[i])];
-  const place = i && isIon ? "Use your polyatomic ion sheet." : !i && type === 2 ? "The Roman numeral tells the charge of the metal." : "Use the charges on your periodic table.";
+  const place = (i && isIon) || (!i && isAmmonium()) ? "Use your polyatomic ion sheet." : !i && type === 2 ? "The Roman numeral tells the charge of the metal." : "Use the charges on your periodic table.";
   return {
     title: i ? "Second symbol and charge" : "First symbol and charge",
     ask: `What is the symbol and charge for ${word === "hydro" ? "“hydro”" : word}?`, tip: place, slot: `charge-${i}`,
     right, options: choices(right, others),
     hint: (choice) => {
       const isSymbol = choice.replace(/[()]/g, "").replace(/[⁰-⁹¹²³⁺⁻]/g, "") === symbol;
+      if (!isSymbol && !i && isAmmonium()) return "Find ammonium on your sheet.";
       if (!isSymbol) return i && isIon ? `Find ${ide} on your sheet. Read the whole name.` : `Check the symbol for ${fullName}.`;
       if (!choice.endsWith(SIGNS[i])) return i ? "The second part is always negative." : "The first part is always positive.";
       return !i && type === 2 ? "The symbol is right. Look at the Roman numeral for the charge." : "The symbol is right. Check the charge.";
@@ -332,13 +348,13 @@ function crissCrossQuestion() {
   const flipped = withCount(first, raw[1]) + withCount(second, raw[0]);
   const bare = first + smallText(raw[0]) + second + smallText(raw[1]);
   const plain = first + second;
-  const others = [...(isIon && raw[1] > 1 ? [bare] : []), flipped, plain,
+  const others = [...(bare !== rawFormula ? [bare] : []), flipped, plain,
     withCount(first, raw[0] + 1) + withCount(second, raw[1]), withCount(first, raw[0]) + withCount(second, raw[1] + 1)];
   return {
     title: "Criss cross", ask: "Drop the charges and criss cross. What do you get?", tip: `No small number means 1.${simplifies ? " Don't simplify yet." : ""}`, slot: "cross",
     right: rawFormula, options: choices(rawFormula, others),
     hint: (choice) => {
-      if (isIon && choice === bare) return `More than 1 ${second} needs parentheses.`;
+      if (choice === bare) return `More than 1 ${isAmmonium() && raw[0] > 1 ? first : second} needs parentheses.`;
       if (choice === flipped) return "Each number goes down to the OTHER one.";
       return "Move each charge number down to the other one. Leave off the + and −.";
     },

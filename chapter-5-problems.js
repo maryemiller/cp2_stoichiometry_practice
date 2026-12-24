@@ -4,6 +4,7 @@
   give       What students see: "formula" (they find the name) or "name" (they find the formula).
   what       The compound, the way compounds.js takes it:
                Type 1 and acids   ["Ca", "Br"]
+               Ammonium           ["NH₄", "Cl"]          acts like Type 1
                Type 2             ["Fe", "Cl", 2]        the charge of the metal
                Type 3             ["N", "O", [2, 4]]     how many of each
              The name, the formula and the hints are worked out.
@@ -17,6 +18,8 @@ const SETS = {
     { level: "Keep going", give: "name", what: ["Zn", "C₂H₃O₂"] },
     { level: "Challenge", give: "formula", what: ["K", "SO₃"] },
     { level: "Challenge", give: "name", what: ["Al", "SO₄"] },
+    { level: "Ammonium", give: "formula", what: ["NH₄", "Cl"] },
+    { level: "Ammonium", give: "name", what: ["NH₄", "S"] },
   ],
   "type-1-independent": [
     { level: "Warm up", give: "formula", what: ["Mg", "F"] },
@@ -27,6 +30,8 @@ const SETS = {
     { level: "Keep going", give: "name", what: ["Mg", "OH"] },
     { level: "Challenge", give: "formula", what: ["Al", "NO₂"] },
     { level: "Challenge", give: "name", what: ["Ca", "PO₄"] },
+    { level: "Ammonium", give: "formula", what: ["NH₄", "NO₃"] },
+    { level: "Ammonium", give: "name", what: ["NH₄", "PO₄"] },
   ],
   "type-2-guided": [
     { level: "Warm up", give: "formula", what: ["Fe", "Cl", 2] },
@@ -93,5 +98,7 @@ const SETS = {
     { level: "Challenge", give: "name", what: ["Pb", "S", 4] },
     { level: "Challenge", give: "formula", what: ["P", "S", [4, 3]] },
     { level: "Challenge", give: "name", what: ["Al", "CO₃"] },
+    { level: "Challenge", give: "formula", what: ["NH₄", "CO₃"] },
+    { level: "Challenge", give: "name", what: ["NH₄", "Br"] },
   ],
 };

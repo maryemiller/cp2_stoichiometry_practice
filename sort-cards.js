@@ -39,6 +39,7 @@ const DISSOLVED = [
 /* Chapter 5 compounds, the way compounds.js takes them. */
 const SORT_COMPOUNDS = [
   ["Ca", "Cl"], ["Na", "OH"], ["K", "Br"], ["Mg", "SO₄"], ["Ag", "NO₃"], ["Zn", "S"], ["Al", "F"], ["Ba", "CO₃"], ["Li", "O"],
+  ["NH₄", "Cl"], ["NH₄", "SO₄"], ["NH₄", "NO₃"],
   ["Fe", "Cl", 3], ["Cu", "SO₄", 2], ["Pb", "O", 4], ["Ni", "OH", 2], ["Sn", "F", 2], ["Co", "N", 3], ["Cr", "PO₄", 3], ["Mn", "O", 2],
   ["C", "O", [1, 2]], ["N", "O", [2, 4]], ["S", "F", [1, 6]], ["P", "Cl", [1, 3]], ["C", "Cl", [1, 4]], ["N", "F", [1, 3]], ["P", "O", [2, 5]],
   ["H", "F"], ["H", "Cl"], ["H", "Br"], ["H", "I"], ["H", "S"], ["H", "N"],
