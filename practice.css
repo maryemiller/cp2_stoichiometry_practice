@@ -360,3 +360,36 @@
 .atom-math { margin: .75rem 0 0; color: var(--navy); font-size: 1.375rem; font-weight: 700; text-align: center; }
 .isotope { display: flex; align-items: center; justify-content: center; gap: .25rem; margin-bottom: 1rem; font-size: 3.5rem; font-weight: 700; line-height: 1; }
 .isotope-numbers { display: grid; gap: .25rem; padding: .25rem; border-radius: .375rem; font-size: 1.75rem; text-align: right; }
+
+/* Chapter 11: the periodic table sections, the orbital boxes and the configuration */
+#electrons { margin: 1.25rem 0; }
+.blocks { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)) 1.6em; grid-template-rows: repeat(7, 1.75em) .5em repeat(2, 1.75em); gap: 2px; max-width: 40rem; margin: 0 auto 1.25rem; font-size: clamp(.6875rem, 2.6vw, .9375rem); font-weight: 700; text-align: center; }
+.blocks span { display: grid; place-content: center; }
+.block { border: 1px solid #59657c; border-radius: 3px; color: var(--ink); }
+.block-s { background: #fff0f7; } .block-p { background: #fffbe0; } .block-d { background: #fff1e2; } .block-f { background: #eff9e4; }
+.block-s.done, .choice.block-s { background: #ffb3d9; } .block-p.done, .choice.block-p { background: #fff27a; }
+.block-d.done, .choice.block-d { background: #ffcb94; } .block-f.done, .choice.block-f { background: #b4e07c; }
+.block.last { outline: 3px solid var(--navy); outline-offset: -2px; }
+.gas { color: var(--navy); }
+.gas.done { border-radius: 3px; background: var(--navy); color: #fff; }
+.orbitals { display: flex; flex-wrap: wrap; gap: .75rem 1rem; }
+.orbital { display: grid; gap: .25rem; justify-items: center; padding: .25rem; border-radius: .375rem; }
+.orbital.active, .configuration .active { background: #ffe58a; outline: 3px solid #b58100; }
+.orbital-boxes { display: flex; justify-content: center; }
+.orbital-box { display: grid; place-content: center; width: 2.25rem; height: 2.5rem; padding: 0; border: 2px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: 700 1.125rem/1 system-ui, sans-serif; white-space: nowrap; }
+.orbital-box + .orbital-box { margin-left: -2px; }
+button.orbital-box { width: 2.75rem; height: 2.75rem; cursor: pointer; }
+button.orbital-box:hover { background: #eef4fc; }
+.orbital-name { color: var(--navy); font-weight: 700; }
+.choice .orbital-box { width: 1.75rem; height: 2.25rem; font-size: .9375rem; letter-spacing: -.0625rem; }
+.configuration { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem .625rem; margin: 0; font-size: 1.5rem; font-weight: 700; }
+.configuration span { padding: 0 .25rem; border-radius: .25rem; }
+.built-part { white-space: nowrap; }
+.sections, .raised { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.gases { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.raised .choice { font-size: 1.375rem; }
+@media (max-width: 36rem) {
+  .gases { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sections .choice, .raised .choice { min-width: 0; padding: .125rem; }
+  .sections .choice { font-size: 1rem; }
+}

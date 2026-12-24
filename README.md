@@ -8,7 +8,7 @@ Practice materials for CP2 Chemistry students.
 - `chapter-2-problems.js`: Chapter 2 conversions. To add one, give the number and the pathway.
 - `chapter-3-problems.js`: Chapters 3 & 4 isotopes and ionic compounds. For an isotope, give the symbol, the neutrons and what students see. For an ionic compound, give the 2 elements.
 - `isotopes.js`: runs the isotope practice. The ionic compounds use `naming.js`.
-- `elements.js`: element names, atomic numbers and masses for Chapters 3 & 4.
+- `elements.js`: element names, atomic numbers and masses for Chapters 3, 4 and 11.
 - `chapter-5-problems.js`: Chapter 5 names and formulas. Give the 2 parts, and the charge (Type 2) or how many of each (Type 3).
 - `compounds.js`: the Chapter 5 elements, polyatomic ions and naming rules. Names, formulas and types are worked out here.
 - `naming.js`, `naming-independent.js`: the Chapter 5 guided and independent practice.
@@ -17,6 +17,9 @@ Practice materials for CP2 Chemistry students.
 - `chapter-15-limiting-problems.js`: limiting reactants with solutions.
 - `chapter-10-problems.js`: Chapter 10 enthalpy word problems. Released energy becomes negative by itself.
 - `chapter-10-energy-problems.js`: Chapter 10 energy equation problems (Q = m * c * ΔT). Leave out the number students solve for.
+- `chapter-11-problems.js`: orbital notation and electron configurations. Give the element. It has to be in `elements.js`.
+- `chapter-11-wave-problems.js`: energy, wavelength and frequency problems. `waves.js` finds the answers.
+- `electrons.js`: the order electrons fill in, and the two exceptions. `orbitals.js` runs the practice.
 - `chapter-13-equation-problems.js`: gas laws and the Ideal Gas Law. Leave out the number students solve for.
 - `chapter-14-problems.js`: Chapter 14 heating curves. Give the mass and the two temperatures. The line segments and answers are worked out.
 - `climb.js`: the Heating Curve Climb game for Chapter 14.

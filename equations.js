@@ -64,7 +64,7 @@ function prepare(made) {
 }
 
 /* Class notes write the sign on energy, even when it is positive. */
-const signed = (variable, n) => (variable.unit === "J" && n > 0 ? `+${show(n)}` : show(n));
+const signed = (variable, n) => (variable.unit === "J" && n > 0 && !problem.isWave ? `+${show(n)}` : show(n));
 
 /* The right choice when a student matches this variable. */
 function matchAnswer(variable) {
@@ -123,7 +123,7 @@ function planFraction({ template, values }) {
 
 /* ---------- Turning a problem into small questions ---------- */
 
-const roundingTip = () => `You can round to ${Math.abs(problem.answer) < 1 ? 3 : 2} decimal places.`;
+const roundingTip = () => (problem.isWave ? "Type × 10 with the EE or EXP button, such as 6.63 EE −34. Use the (−) key for the negative. Round to 3 significant figures." : `You can round to ${Math.abs(problem.answer) < 1 ? 3 : 2} decimal places.`);
 const negativeTip = (...numbers) => (numbers.some((n) => n < 0) ? "Use the (−) key for a negative number." : "");
 const calculator = (...tips) => ["Use your calculator.", ...tips].filter(Boolean).join(" ");
 const matchOptions = (variable) => [...(variable.options || problem.numbers), "Unknown"];
@@ -147,6 +147,10 @@ function answerHint(typed) {
   const { solve: how, answer, isAlone } = problem;
   const isClose = (n) => close(Math.abs(typed), Math.abs(n));
   if (close(-typed, answer)) return "The number is right. Check the sign.";
+  if (problem.isWave && typed > 0) {
+    const tens = Math.log10(typed / answer);
+    if (Math.abs(tens - Math.round(tens)) < 0.004) return "The first number is right. Check the small number on the 10.";
+  }
   if (how === "fish") {
     const { start, across, left } = problem;
     if (isClose((start * left) / across) || isClose((across * left) / start)) return "Check the diagonal. Multiply the two numbers on the diagonal without x.";

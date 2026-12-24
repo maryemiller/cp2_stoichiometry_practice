@@ -208,6 +208,8 @@ function numberLine(name, box, unit) {
 function answerForm() {
   const { answer, unknown, lines, after } = problem;
   const box = typingBox("Your answer");
+  const power = problem.isWave && isScientific(answer) ? typingBox("Small number on the 10") : undefined;
+  if (power) power.className = "power";
   const unit = picker("Unit", problem.units);
   const finish = (kind) => {
     state.lines = lines;
@@ -216,9 +218,11 @@ function answerForm() {
     const text = `x = ${problem.labeledAnswer}`;
     finishStage(after ? "after" : "done", kind === "shown" ? `The answer is ${text}.` : `Yes! ${text}`, kind);
   };
-  return workForm("", [numberLine("x =", box, unit)], () => {
-    const typed = readNumber(box);
-    if (Number.isNaN(typed)) return setFeedback("Type a number in the box.", "hint");
+  const line = numberLine("x =", box, unit);
+  if (power) box.after(element("span", "times-ten", "× 10"), power);
+  return workForm("", [line], () => {
+    const typed = readNumber(box) * (power ? 10 ** readNumber(power) : 1);
+    if (Number.isNaN(typed)) return setFeedback(power ? "Type a number in both boxes." : "Type a number in the box.", "hint");
     if (!unit.value) return setFeedback("Don't forget units! Pick a unit.", "hint");
     const numberIsRight = close(typed, answer);
     if (numberIsRight && unit.value === unknown.unit) return finish();

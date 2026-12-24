@@ -100,6 +100,22 @@ const MATCHES = {
       ]);
     },
   },
+  11: {
+    ask: "Match each element to the end of its electron configuration.",
+    // Elements in the same section or column are dealt together.
+    deal: () => shuffle([
+      ["F", "Cl"], ["Na", "K"], ["Mg", "Ca"], ["C", "Si"], ["N", "P"], ["O", "S"], ["Fe", "Mn"], ["Co", "Ni"],
+      ["Al", "Ga"], ["Br", "Se"], ["Ti", "V"], ["Ge", "As"], ["Ne", "Ar"], ["Li", "Be"], ["Sc", "Zn"], ["Kr", "I"],
+    ]).slice(0, 3).flat().map((symbol) => {
+      const [name] = ELEMENT_LIST[symbol];
+      const [section, n] = electronParts(symbol).at(-1);
+      return {
+        left: `${name} (${symbol})`, right: writePart([section, n]),
+        hint: `Find ${symbol} on your periodic table. What section is it in? Then count over from the start of that section.`,
+        because: `${symbol} is number ${n} in the ${section} section.`,
+      };
+    }),
+  },
   13: {
     ask: "Match each number to its variable.",
     deal: () => dealSix([

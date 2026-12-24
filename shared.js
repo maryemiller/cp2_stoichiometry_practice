@@ -6,11 +6,13 @@ const UNITS = ["g", "mol", "mc", "atoms"];
 const $ = (id) => document.getElementById(id);
 const label = ([unit, chemical]) => (chemical ? `${unit} ${chemical}` : unit);
 const same = (a, b) => label(a) === label(b);
-const isScientific = (n) => n >= 1e6;
+/* Very big numbers use × 10. In Chapter 11 waves, very small numbers do too. */
+const isScientific = (n) => n >= 1e6 || Boolean(problem?.isWave && n > 0 && n < 1e-3);
 
+/* Wave answers keep 3 significant figures, such as 5.20 × 10¹⁴. */
 function parts(n) {
-  const [front, power] = n.toExponential(3).split("e");
-  return { front: String(Number(front)), power: String(Number(power)) };
+  const [front, power] = n.toExponential(problem?.isWave ? 2 : 3).split("e");
+  return { front: problem?.isWave && n !== 3e8 ? front : String(Number(front)), power: String(Number(power)) };
 }
 
 const raise = (power) => [...String(power)].map((d) => (d === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[d])).join("");
@@ -20,7 +22,8 @@ function show(n) {
   if (n === 4.184 || n === 1.858) return String(n); // joules in a calorie and the freezing constant, exactly as they are in class
   // Metric conversions keep their powers of 10, such as 10⁻², the way they look on the map.
   if (problem?.isMetric && n !== 1 && Number.isInteger(Math.log10(n))) return `10${raise(Math.log10(n))}`;
-  if (n < 1) return String(Number(n.toPrecision(4)));
+  if (problem?.isWave && !isScientific(n)) return n.toPrecision(3);
+  if (n < 1 && !isScientific(n)) return String(Number(n.toPrecision(4)));
   if (!isScientific(n)) return String(Number(n.toFixed(2)));
   const { front, power } = parts(n);
   return `${front} × 10${raise(power)}`;
@@ -55,12 +58,12 @@ function element(tag, className, text) {
   return node;
 }
 
-/* Text on the page. K_b gets a small b, {a/b} is drawn as a fraction and [n] is marked. */
+/* Text on the page. K_b gets a small b, {a/b} is drawn as a fraction and [n] is marked. A noble gas such as [Ne] stays the same. */
 function setText(node, text) {
-  const pieces = String(text).split(/(\{[^{}]*\/[^{}]*\}|\[[^\]]*\]|_[a-z])/);
+  const pieces = String(text).split(/(\{[^{}]*\/[^{}]*\}|\[[^\]A-Z]*\]|_[a-z])/);
   node.replaceChildren(...pieces.filter(Boolean).map((piece) => {
     if (/^_[a-z]$/.test(piece)) return element("sub", "", piece[1]);
-    if (/^\[.*\]$/.test(piece)) return element("span", "attached", piece.slice(1, -1));
+    if (/^\[[^A-Z]*\]$/.test(piece)) return element("span", "attached", piece.slice(1, -1));
     if (!/^\{.*\}$/.test(piece)) return piece;
     const fraction = element("span", "divided");
     const [top, bottom] = piece.slice(1, -1).split("/");

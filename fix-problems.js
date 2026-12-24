@@ -527,6 +527,94 @@ function molesToFix(chemical, path, at, type) {
   });
 }
 
+/* ---------- Chapter 11 ---------- */
+
+const holdsText = ([section, n]) => (n === holds(section) ? `${section} is full with ${n} electrons.` : `The last ${n === 1 ? "electron goes" : `${n} electrons go`} in ${section}.`);
+
+/* Orbital notation. type: "pair" (paired too soon) or "spin" (both arrows up) */
+function orbitalToFix(symbol, type) {
+  const [name, count] = ELEMENT_LIST[symbol];
+  const parts = electronParts(symbol);
+  const right = parts.map(([section, n]) => shareBoxes(section, n));
+  const at = parts.length - 1;
+  const n = parts[at][1];
+  const early = right[at].map((_, i) => Math.min(2, Math.max(0, n - i * 2)));
+  const spin = right[at].map((box) => (box === 2 ? "↑↑" : box));
+  const [wrongBoxes, other] = type === "pair" ? [early, spin] : [spin, early];
+  const rule = type === "pair" ? "Share before we pair." : "Two arrows in one box spin in opposite directions.";
+  const answer = writeBoxes(right[at]);
+  return {
+    question: `Fill in the orbital notation for ${name} (${symbol}).`, notes: [`${capital(name)} has ${count} electrons.`],
+    steps: parts.map((part, i) => ({
+      name: part[0], text: writeBoxes(i === at ? wrongBoxes : right[i]), after: i === at ? answer : undefined, ok: holdsText(part),
+    })),
+    wrong: at, clue: type === "pair" ? "Look for a box with 2 arrows next to an empty box." : "Look at which way the arrows point.",
+    fix: {
+      ask: `What should ${parts[at][0]} look like?`, right: answer,
+      others: [...new Set([writeBoxes(other), writeBoxes(shareBoxes(parts[at][0], n - 1)), writeBoxes(shareBoxes(parts[at][0], n + 1))])].filter((text) => text !== answer && text !== writeBoxes(wrongBoxes)),
+      hint: `Count ${n} arrows. ${type === "pair" ? "Each box gets 1 arrow first." : "One arrow goes up and one goes down."}`, because: `Yes! ${rule}`,
+    },
+    answers: [wrongBoxes, right[at]].map((boxes) => `${parts[at][0]} is ${writeBoxes(boxes)}`),
+  };
+}
+
+/* Electron configurations. at is the wrong part, and wrongPart is how the student wrote it. */
+function configurationToFix(symbol, at, wrongPart, { others, hint, because, clue, gas }) {
+  const [name, count] = ELEMENT_LIST[symbol];
+  const parts = partsAfter(symbol, gas);
+  const start = gas ? [{ name: "Noble gas", text: `[${gas}]`, ok: `${gas} is at the end of the row above ${symbol}.` }] : [];
+  const wrongParts = parts.map((part, i) => (i === at ? wrongPart : part));
+  const right = writePart(parts[at]);
+  return {
+    question: `Write the ${gas ? "noble gas notation" : "full electron configuration"} for ${name} (${symbol}).`, notes: [`${capital(name)} has ${count} electrons.`],
+    steps: [...start, ...parts.map((part, i) => ({
+      name: `Part ${i + 1}`, text: writePart(wrongParts[i]), after: i === at ? right : undefined, ok: holdsText(part),
+    }))],
+    wrong: at + start.length, clue,
+    fix: { ask: `What should part ${at + 1} be?`, right, others: others.map(writePart), hint, because: `Yes! ${because}` },
+    answers: [writeParts(wrongParts, gas), writeParts(parts, gas)],
+  };
+}
+
+/* The wrong noble gas. */
+function nobleGasToFix(symbol) {
+  const [name, count] = ELEMENT_LIST[symbol];
+  const gas = nobleGasFor(symbol);
+  const at = NOBLE_GASES.indexOf(gas);
+  const wrongGas = NOBLE_GASES[at + 1];
+  const parts = partsAfter(symbol, gas);
+  return {
+    question: `Write the noble gas notation for ${name} (${symbol}).`, notes: [`${capital(name)} has ${count} electrons.`],
+    steps: [{ name: "Noble gas", text: `[${wrongGas}]`, after: `[${gas}]` }, ...parts.map((part, i) => ({ name: `Part ${i + 1}`, text: writePart(part), ok: holdsText(part) }))],
+    wrong: 0, clue: "Check that the noble gas comes before the element.",
+    fix: {
+      ask: "Which noble gas should it be?", right: `[${gas}]`, others: [NOBLE_GASES[at - 1], NOBLE_GASES[at - 2]].filter(Boolean).map((each) => `[${each}]`),
+      hint: `Find ${symbol}. Go to the end of the row above it.`, because: `Yes! ${gas} is at the end of the row above ${symbol}.`,
+    },
+    answers: [writeParts(parts, wrongGas), writeParts(parts, gas)],
+  };
+}
+
+/* Copper and chromium, written the regular way by mistake. */
+function exceptionToFix(symbol) {
+  const [name, count] = ELEMENT_LIST[symbol];
+  const [right, regular] = [partsAfter(symbol, "Ar"), buildUp(count).slice(5)];
+  const n = right[1][1];
+  return {
+    question: `Write the noble gas notation for ${name} (${symbol}).`, notes: [`${capital(name)} has ${count} electrons.`],
+    steps: [
+      { name: "Noble gas", text: "[Ar]", ok: `Ar is at the end of the row above ${symbol}.` },
+      { name: "4s and 3d", text: writeParts(regular), after: writeParts(right) },
+    ],
+    wrong: 1, clue: `${capital(name)} is one of the two exceptions.`,
+    fix: {
+      ask: "What should 4s and 3d be?", right: writeParts(right), others: [writeParts([["4s", 2], ["3d", n]]), writeParts([["4s", 1], ["3d", n - 1]])],
+      hint: "Take 1 electron from 4s and move it to 3d.", because: "Yes! Take 1 electron from 4s and move it to 3d.",
+    },
+    answers: [writeParts(regular, "Ar"), writeParts(right, "Ar")],
+  };
+}
+
 const MISTAKES = {
   2: [
     () => convert(["ft", "in"], [{ in: 12, ft: 1 }], 0, "upside down"),
@@ -583,6 +671,34 @@ const MISTAKES = {
   10: [
     () => findEnergy("backward"), () => findEnergy("final only"), () => findMass("sign"), () => findMass("algebra"),
     () => enthalpyToFix("sign"), () => enthalpyToFix("moles"), () => enthalpyToFix("upside down"),
+  ],
+  11: [
+    () => orbitalToFix(pickOne(["C", "N", "Si", "P"]), "pair"),
+    () => orbitalToFix(pickOne(["O", "F", "S", "Cl"]), "spin"),
+    () => configurationToFix("K", 5, ["3d", 1], {
+      others: [["4p", 1], ["4s", 2]], clue: "Read across the periodic table. Check the order.",
+      hint: "Find 3p on your periodic table. Go down to the start of the next row. K has 1 electron there.", because: "4s comes after 3p.",
+    }),
+    () => {
+      const [symbol, n] = pickOne([["Cl", 5], ["S", 4], ["P", 3]]);
+      return configurationToFix(symbol, 4, ["3p", n + 2], {
+        others: [["3p", 6], ["3p", n - 1]], clue: "Add up all the small numbers.",
+        hint: `3s already has 2 electrons. The small numbers add up to ${ELEMENT_LIST[symbol][1]}.`, because: `There are ${n} electrons left for 3p.`,
+      });
+    },
+    () => {
+      const [symbol, n] = pickOne([["Fe", 6], ["Co", 7], ["Ni", 8]]);
+      return configurationToFix(symbol, 1, ["4d", n], {
+        gas: "Ar", others: [["4p", n > 6 ? 6 : n], ["3d", 10]], clue: "Look at the big numbers. Check each section on your periodic table.",
+        hint: `The d sections start with 3d. ${symbol} has ${n} electrons left after 4s.`, because: "3d comes after 4s.",
+      });
+    },
+    () => configurationToFix(pickOne(["Al", "Si"]), 2, ["2p", 2], {
+      others: [["2p", 8], ["3p", 6]], clue: "Check that each section is full before the next one.",
+      hint: "How many electrons can p hold?", because: "2p holds 6 electrons. Fill it all the way first.",
+    }),
+    () => nobleGasToFix(pickOne(["Br", "As", "Se"])),
+    () => exceptionToFix(pickOne(["Cr", "Cu"])),
   ],
   14: [
     () => heatingToFix([coldStart(), warmEnd()], 2, "constant"),
