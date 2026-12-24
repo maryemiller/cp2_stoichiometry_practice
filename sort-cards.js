@@ -1,8 +1,61 @@
 /*
   Cards for Sort It, by chapter. Each round deals 5 from each pile, so keep at least 5 in each.
+  goes changes "goes in" in the hint.
   text is the card, why explains it, and short is its name in the hint (leave it out to use text).
 */
+const PREFIXED = { m: ["cm", "mm", "km", "dm", "hm", "dam"], g: ["cg", "mg", "kg", "dg", "dag"], L: ["mL", "cL", "dL", "hL"] };
+
+/* [equation, balanced coefficients, coefficients that do not work] */
+const BALANCING = [
+  ["N₂ + H₂ → NH₃", [1, 3, 2], [1, 1, 2]], ["H₂ + O₂ → H₂O", [2, 1, 2], [1, 1, 1]], ["Al + Cl₂ → AlCl₃", [2, 3, 2], [1, 3, 1]],
+  ["K + O₂ → K₂O", [4, 1, 2], [2, 1, 2]], ["CH₄ + O₂ → CO₂ + H₂O", [1, 2, 1, 2], [1, 1, 1, 2]], ["Mg + HCl → MgCl₂ + H₂", [1, 2, 1, 1], [1, 1, 1, 1]],
+  ["Fe + O₂ → Fe₂O₃", [4, 3, 2], [2, 3, 2]], ["KClO₃ → KCl + O₂", [2, 2, 3], [1, 1, 3]], ["C₂H₄ + O₂ → CO₂ + H₂O", [1, 3, 2, 2], [1, 2, 2, 2]],
+  ["Na + Cl₂ → NaCl", [2, 1, 2], [1, 1, 2]], ["H₂S + O₂ → SO₂ + H₂O", [2, 3, 2, 2], [2, 2, 2, 2]], ["SO₂ + O₂ → SO₃", [2, 1, 2], [1, 1, 1]],
+];
+
 const SORTS = {
+  2: {
+    piles: ["1", "10ˣ"], ask: "Which number goes with this unit?",
+    cards: () => Object.entries(PREFIXED).flatMap(([base, all]) => shuffle(all).slice(0, 3).flatMap((prefixed) => [
+      { text: prefixed, ask: `The fraction bar has ${prefixed} and ${base}. Which number goes with ${prefixed}?`, pile: "1", short: prefixed, goes: "goes with", why: "1 goes with the prefix." },
+      { text: base, ask: `The fraction bar has ${prefixed} and ${base}. Which number goes with ${base}?`, pile: "10ˣ", short: base, goes: "goes with", why: `${base} is the base. 10ˣ goes with the base.` },
+    ])),
+  },
+  6: {
+    piles: ["Balanced", "Not balanced"], ask: "Count each side. Is this equation balanced?",
+    cards: () => shuffle(BALANCING).map(([equation, right, wrong], i) => {
+      const isBalanced = i % 2 === 0;
+      const coefs = isBalanced ? right : wrong;
+      const [left, other] = countSides(equation, coefs);
+      const off = Object.keys(left).find((e) => left[e] !== other[e]);
+      const written = writeEquation(equation, coefs);
+      return {
+        text: written, pile: isBalanced ? "Balanced" : "Not balanced",
+        why: isBalanced ? `${listCounts(left)} on both sides.` : `${off} = ${left[off]} on the left and ${other[off]} on the right.`,
+      };
+    }),
+  },
+  8: {
+    piles: ["Molar mass", "Avogadro's number"], ask: "Which one do you use for this step?",
+    cards: () => {
+      const list = [
+        { text: "It always goes with grams (g).", pile: "Molar mass", why: "Molar mass always goes with g." },
+        { text: "It always goes with molecules (mc).", pile: "Avogadro's number", why: "Avogadro's number always goes with mc." },
+        { text: "Add it up with the periodic table.", pile: "Molar mass", why: "Each element's mass is on the periodic table." },
+        { text: "6.02 × 10²³", pile: "Avogadro's number", why: "It always goes with mc." },
+      ];
+      const steps = [["g", "mol"], ["mol", "g"], ["mc", "mol"], ["mol", "mc"]];
+      shuffle(["CO₂", "H₂O", "NH₃", "NaCl", "CH₄", "Ca(OH)₂", "H₂SO₄", "MgCl₂"]).forEach((chemical, i) => {
+        const [from, to] = steps[i % 4];
+        const isMass = i % 4 < 2;
+        list.push({
+          text: `${from} ${chemical} → ${to} ${chemical}`, pile: isMass ? "Molar mass" : "Avogadro's number",
+          why: isMass ? "This step has g. Molar mass goes with g." : "This step has mc. Avogadro's number goes with mc.",
+        });
+      });
+      return list;
+    },
+  },
   9: {
     piles: ["LR", "EX"], ask: "Is this the LR or the EX?",
     cards: () => {

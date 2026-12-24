@@ -14,7 +14,52 @@ const PIECES = {
   5: [["Ca₃(PO₄)₂", "3 Ca and 2 PO₄"], ["Al₂(SO₄)₃", "2 Al and 3 SO₄"]],
 };
 
+/* One pair for each count, so every right side is different. all: { left, count, hint } */
+function dealCounts(all, howMany = 6) {
+  const byCount = {};
+  shuffle(all).forEach((one) => { byCount[one.count] ||= one; });
+  return shuffle(Object.values(byCount)).slice(0, howMany).map(({ left, count, hint }) => ({ left, right: String(count), hint }));
+}
+
+/* [coefficient, chemical, element] */
+const COUNTING = [
+  [1, "N₂", "N"], [2, "H₂O", "O"], [1, "AlCl₃", "Cl"], [3, "CO₂", "C"], [2, "O₂", "O"], [2, "H₂O", "H"], [2, "NH₃", "H"], [3, "CO₂", "O"], [3, "H₂O", "H"],
+  [2, "CH₄", "H"], [2, "H₂SO₄", "O"], [1, "Al(NO₃)₃", "O"], [3, "AlCl₃", "Cl"], [5, "H₂O", "H"], [5, "O₂", "O"], [3, "H₂SO₄", "O"], [4, "NH₃", "H"], [2, "Ca(NO₃)₂", "O"],
+];
+
 const MATCHES = {
+  "2-english": {
+    ask: "Match the ones that are equal.",
+    deal: () => dealSix([
+      ["1 ft", "12 in"], ["1 yd", "3 ft"], ["1 in", "2.54 cm"], ["1 mL", "1 cm³"],
+      ["1 mile", pickOne(["5280 ft", "1.61 km"])], ["1 lb", pickOne(["16 oz", "454 g"])], ["1 qt", pickOne(["0.946 L", "946 mL"])],
+    ].map(([left, right]) => [left, right, `Your map says ${right} = ${left}.`])),
+  },
+  "2-metric": {
+    ask: "Match the ones that are equal.",
+    deal: () => {
+      const base = pickOne(["m", "g", "L"]);
+      return dealSix([["m", -3], ["c", -2], ["d", -1], ["da", 1], ["h", 2], ["k", 3]].map(([prefix, power]) => (
+        [`1 ${prefix}${base}`, `10${raise(power)} ${base}`, `Find ${prefix}${base} on your map: 1 ${prefix}${base} = 10${raise(power)} ${base}.`])));
+    },
+  },
+  6: {
+    ask: "Match each one to its count.",
+    deal: () => dealCounts(COUNTING.map(([coefficient, chemical, e]) => {
+      const { small, outside } = formulaParts(chemical).find((part) => part.element === e);
+      const count = coefficient * small * outside;
+      const work = [coefficient, outside, small].filter((n) => n > 1);
+      const name = coefficient > 1 ? `${coefficient} ${chemical}` : chemical;
+      return { left: `${e} atoms in ${name}`, count, hint: `${e} in ${name}: ${work.length > 1 ? `${work.join(" × ")} = ` : ""}${count}.` };
+    })),
+  },
+  8: {
+    ask: "How many atoms are in 1 molecule?",
+    deal: () => dealCounts(["O₂", "NaCl", "H₂O", "CO₂", "NH₃", "CH₄", "CaCO₃", "Mg(OH)₂", "K₂CO₃", "H₂SO₄", "H₃PO₄", "Ca(NO₃)₂", "C₃H₈", "Al(NO₃)₃", "Al(OH)₃", "Ca₃(PO₄)₂"].map((chemical) => {
+      const count = countAtoms(chemical);
+      return { left: chemical, count, hint: `${chemical}: ${atoms(chemical).map(([e]) => countingWork(chemical, e)).join(", ")}. That is ${count} atoms.` };
+    })),
+  },
   10: {
     ask: "Match each number to its variable.",
     deal: () => {

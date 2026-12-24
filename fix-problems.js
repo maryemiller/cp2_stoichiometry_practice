@@ -11,25 +11,26 @@
   temps     Chapter 14: the beginning and end temperatures.
 */
 
-/* ---------- Fraction bars (Chapters 9 and 10) ---------- */
+/* ---------- Fraction bars (Chapters 2, 8, 9 and 10) ---------- */
 
-const barText = ([top, topUnit, bottom, bottomUnit]) => `{${show(top)} ${topUnit}/${show(bottom)} ${bottomUnit}}`;
+const barText = ([top, topUnit, bottom, bottomUnit], say = show) => `{${say(top)} ${topUnit}/${say(bottom)} ${bottomUnit}}`;
 const upsideDown = ([top, topUnit, bottom, bottomUnit]) => [bottom, bottomUnit, top, topUnit];
 const worked = (given, bars) => bars.reduce((x, [top, , bottom]) => (x * top) / bottom, given);
 
-/* bars are right. mistake is [which bar, how it looks when it is wrong]. */
-function barProblem({ question, notes, given, givenUnit, bars, unit, mistake: [at, wrongBar], oks, clue, fix }) {
+/* bars are right. mistake is [which bar, how it looks when it is wrong]. say writes the numbers, and sayAnswer writes the answer. */
+function barProblem({ question, notes, given, givenUnit, bars, unit, mistake: [at, wrongBar], oks, clue, fix, say = show, sayAnswer = show }) {
+  const write = (bar) => barText(bar, say);
   const wrongBars = bars.map((bar, i) => (i === at ? wrongBar : bar));
   return {
     question, notes, clue, wrong: at + 1,
     steps: [
       { name: "Given", text: `${show(given)} ${givenUnit}`, ok: "It matches the question." },
       ...wrongBars.map((bar, i) => ({
-        name: `Fraction bar ${i + 1}`, text: barText(bar), ok: oks[i], after: i === at ? barText(bars[i]) : undefined,
+        name: `Fraction bar ${i + 1}`, text: write(bar), ok: oks[i], after: i === at ? write(bars[i]) : undefined,
       })),
     ],
-    fix: { ask: `What should fraction bar ${at + 1} be?`, right: barText(bars[at]), ...fix, others: fix.others.map(barText) },
-    answers: [worked(given, wrongBars), worked(given, bars)].map((n) => `${show(n)} ${unit}`),
+    fix: { ask: `What should fraction bar ${at + 1} be?`, right: write(bars[at]), ...fix, others: fix.others.map(write) },
+    answers: [worked(given, wrongBars), worked(given, bars)].map((n) => `${sayAnswer(n)} ${unit}`),
   };
 }
 
@@ -303,7 +304,243 @@ const warmStart = () => pickNumber(25, 45);
 const warmEnd = () => pickNumber(55, 85);
 const hotEnd = () => pickNumber(125, 165);
 
+/* ---------- Chapter 2 ---------- */
+
+/* 3 significant figures, the way Chapter 2 answers are rounded. */
+function threeFigures(n) {
+  if (n >= 0.001 && n < 1e6) return n < 100 ? n.toPrecision(3) : String(Number(n.toPrecision(3)));
+  const [front, power] = n.toExponential(2).split("e");
+  return `${front} × 10${raise(Number(power))}`;
+}
+
+/*
+  Converts along a path. facts has one conversion factor for each fraction bar, such as { in: 12, ft: 1 }.
+  type: "upside down", "wrong units" (the numbers trade places) or a wrong factor such as { lb: 1, oz: 12 }
+*/
+function convert(path, facts, at, type, { low = 11, high = 90, isMetric = false } = {}) {
+  const given = pickNumber(low, high);
+  const bars = facts.map((fact, i) => [fact[path[i + 1]], path[i + 1], fact[path[i]], path[i]]);
+  const [top, topUnit, bottom, bottomUnit] = bars[at];
+  const tradedNumbers = [bottom, topUnit, top, bottomUnit];
+  const say = (n) => (isMetric && n !== 1 ? `10${raise(Math.round(Math.log10(n)))}` : show(n));
+  const fact = Object.entries(facts[at]).sort(([, a], [, b]) => (isMetric ? (b === 1) - (a === 1) : b - a)).map(([unit, n]) => `${say(n)} ${unit}`).join(" = ");
+  const isFlip = type === "upside down";
+  const isTrade = type === "wrong units";
+  const wrongBar = isFlip ? upsideDown(bars[at]) : isTrade ? tradedNumbers : [type[topUnit], topUnit, type[bottomUnit], bottomUnit];
+  const rule = isMetric ? "1 goes with the prefix. 10ˣ goes with the base." : `Your map says ${fact}.`;
+  return barProblem({
+    question: `Convert ${show(given)} ${path[0]} to ${path.at(-1)}.`,
+    notes: [`Pathway: ${path.join(" → ")}`],
+    given, givenUnit: path[0], bars, unit: path.at(-1), say, sayAnswer: threeFigures,
+    oks: bars.map(() => "The numbers match your map, and the units zigzag."),
+    mistake: [at, wrongBar],
+    clue: isFlip ? "Check that the units zigzag from the top to the bottom." : isTrade ? `Check which number goes with each unit.${isMetric ? ` ${rule}` : ""}` : "Check each conversion factor with your map.",
+    fix: {
+      others: isFlip ? [tradedNumbers] : [isTrade ? upsideDown(bars[at]) : tradedNumbers, wrongBar],
+      hint: isFlip ? `${bottomUnit} is on the top before this. It goes on the bottom next. ${rule}` : `${rule} Check that the units zigzag too.`,
+      because: isFlip ? `Yes! ${bottomUnit} zigzags from the top to the bottom.` : `Yes! ${fact}.`,
+    },
+  });
+}
+
+const metric = { isMetric: true };
+
+/* ---------- Chapter 6 ---------- */
+
+/* The counts on each side, such as [{ N: 2, H: 6 }, { N: 2, H: 6 }]. coefs has one number for each formula. */
+function countSides(equation, coefs) {
+  let i = 0;
+  return equation.split(" → ").map((side) => side.split(" + ").reduce((counts, chemical) => {
+    const coefficient = coefs[i++];
+    atoms(chemical).forEach(([e, n]) => { counts[e] = (counts[e] || 0) + n * coefficient; });
+    return counts;
+  }, {}));
+}
+
+const withCoefficient = (n, chemical) => (n > 1 ? `${n} ${chemical}` : chemical);
+
+function writeEquation(equation, coefs) {
+  let i = 0;
+  return equation.split(" → ").map((side) => side.split(" + ").map((chemical) => withCoefficient(coefs[i++], chemical)).join(" + ")).join(" → ");
+}
+
+const listCounts = (counts) => Object.entries(counts).map(([e, n]) => `${e} = ${n}`).join(", ");
+const listBoth = ([left, right]) => `Left: ${listCounts(left)}. Right: ${listCounts(Object.fromEntries(Object.keys(left).map((e) => [e, right[e]])))}`;
+
+/* Each formula is a step. One of them is wrong. looks is how the wrong formula is written. */
+function balanceToFix(equation, answer, at, wrongCoefficient, looks) {
+  const formulas = equation.split(/ [+→] /);
+  const coefs = answer.map((n, i) => (i === at ? wrongCoefficient : n));
+  const written = formulas.map((chemical, i) => (looks && i === at ? looks : chemical));
+  const leftSize = equation.split(" → ")[0].split(" + ").length;
+  const wrongEquation = `${written.slice(0, leftSize).join(" + ")} → ${written.slice(leftSize).join(" + ")}`;
+  const wrongCounts = countSides(wrongEquation, coefs);
+  const rightCounts = countSides(equation, answer);
+  const off = Object.keys(wrongCounts[0]).filter((e) => wrongCounts[0][e] !== wrongCounts[1][e]);
+  const chemical = formulas[at];
+  const right = withCoefficient(answer[at], chemical);
+  const extra = [1, 2, 3, 4, 5, 6].filter((n) => n !== answer[at] && n !== wrongCoefficient);
+  const mine = atoms(chemical).find(([e]) => off.includes(e))?.[0] || off[0];
+  return {
+    question: `Balance this equation: ${equation}`,
+    steps: [
+      ...formulas.map((_, i) => ({
+        name: i < leftSize ? "Left side" : "Right side", text: withCoefficient(coefs[i], written[i]), after: i === at ? right : undefined,
+        ok: `Look at the counts. ${off.join(" and ")} ${off.length > 1 ? "do" : "does"} not match.`,
+      })),
+      { name: "Counts", text: listBoth(wrongCounts), after: listBoth(rightCounts) },
+    ],
+    wrong: at,
+    clue: looks ? "Look at the small numbers. Do they match the equation in the question?" : "Only one coefficient is wrong. Try changing one at a time and count again.",
+    fix: looks ? {
+      ask: `The equation has ${chemical}. What should this say?`, right, others: [looks, chemical],
+      hint: "Never change the small numbers. Add a big number in front, then count again.",
+      because: "Yes! Only add coefficients in front. Never change the small numbers.",
+    } : {
+      ask: `What should go here for ${chemical}?`, right, others: shuffle(extra).slice(0, 1).concat(wrongCoefficient).map((n) => withCoefficient(n, chemical)),
+      hint: `Count ${mine}. The left side and the right side must be equal.`,
+      because: `Yes! Now ${mine} = ${rightCounts[0][mine]} on both sides.`,
+    },
+    answers: ["The counts are not equal", writeEquation(equation, answer)],
+  };
+}
+
+/* Counting the atoms in something like 3 Ca(OH)₂. forgot: "outside" (the small number after the ( )) or "coefficient" */
+function countToFix(coefficient, chemical, unit, forgot) {
+  const all = atoms(chemical);
+  const work = (e) => {
+    const { small, outside } = formulaParts(chemical).find((part) => part.element === e);
+    return { small, outside, numbers: [coefficient, outside, small].filter((n) => n > 1) };
+  };
+  const { small, outside, numbers } = work(unit);
+  const right = coefficient * outside * small;
+  const wrong = forgot === "outside" ? coefficient * small : outside * small;
+  const total = countAtoms(chemical) * coefficient;
+  const say = (n) => `${unit} = ${n}`;
+  return {
+    question: `Count the atoms in ${coefficient} ${chemical}.`,
+    steps: all.map(([e, n]) => ({
+      name: `Count ${e}`, text: `${e} = ${e === unit ? wrong : n * coefficient}`, after: e === unit ? say(right) : undefined,
+      ok: `${e} = ${work(e).numbers.length > 1 ? `${work(e).numbers.join(" × ")} = ` : ""}${n * coefficient}.`,
+    })),
+    wrong: all.findIndex(([e]) => e === unit),
+    clue: forgot === "outside" ? "Look at the small number outside the ( ). It multiplies everything inside." : "The big number in front multiplies every atom.",
+    fix: {
+      ask: `How many ${unit} atoms are in ${coefficient} ${chemical}?`, right: say(right),
+      others: [...new Set([wrong, right + coefficient, coefficient + outside + small])].filter((n) => n !== right).slice(0, 2).map(say),
+      hint: "Multiply the big number in front, the small number outside the ( ), and the small number after the element.",
+      because: `Yes! ${numbers.join(" × ")} = ${right}.`,
+    },
+    answers: [`${total - right + wrong} atoms in all`, `${total} atoms in all`],
+  };
+}
+
+/* Balanced, but the coefficients can be simplified. */
+function simplifyToFix(equation, answer) {
+  const twice = answer.map((n) => n * 2);
+  const front = twice.join(", ");
+  const counts = [...new Set(Object.values(countSides(equation, twice)[0]))];
+  return {
+    question: `Balance this equation: ${equation}`,
+    steps: [
+      { name: "Coefficients", text: writeEquation(equation, twice), after: writeEquation(equation, answer), ok: "The counts are equal." },
+      { name: "Check 1", text: `Are the counts equal? Yes. ${listBoth(countSides(equation, twice))}`, after: `Are the counts equal? Yes. ${listBoth(countSides(equation, answer))}`, ok: "The counts are equal on both sides." },
+      { name: "Check 2", text: "Can you simplify the coefficients? No", after: "Can you simplify the coefficients? Not anymore" },
+    ],
+    wrong: 2, clue: "Look at the coefficients in front. Is there a number that divides all of them?",
+    fix: {
+      ask: "Can you simplify the coefficients?", right: "Yes, divide them all by 2", others: ["No, they are simplified", `Yes, divide the counts ${counts.join(" and ")} by 2`],
+      hint: `Counts are not coefficients. The coefficients are the big numbers in front: ${front}. Is there a number that divides all of them?`, because: `Yes! ${front} are all even, so divide them all by 2.`,
+    },
+    answers: [writeEquation(equation, twice), writeEquation(equation, answer)],
+  };
+}
+
+const COUNT_FORGOT_OUTSIDE = [[2, "Al(NO₃)₃", "N"], [3, "Ca(OH)₂", "H"], [2, "Mg(NO₃)₂", "O"], [3, "Mg(OH)₂", "O"]];
+const COUNT_FORGOT_FRONT = [[3, "H₂SO₄", "O"], [2, "Na₂CO₃", "Na"], [4, "NH₃", "H"], [2, "Al₂O₃", "Al"]];
+
+/* ---------- Chapter 8 ---------- */
+
+const AVOGADRO = 6.02e23;
+
+/*
+  Along the Chapter 8 map: g, mol, mc, atoms. at is the fraction bar with the mistake.
+  type: "upside down", "wrong units" (the numbers trade places), "outside" (forgot the small number outside
+  the ( )), "atomic number", or "count" (counted the atoms wrong)
+*/
+function molesToFix(chemical, path, at, type) {
+  const mass = molarMass(chemical);
+  const inOne = countAtoms(chemical);
+  const factors = { g: [mass, 1], mc: [AVOGADRO, 1], atoms: [inOne, 1] }; // [with this unit, with the other one]
+  const names = path.map((unit) => `${unit} ${chemical}`);
+  const bars = path.slice(1).map((to, i) => {
+    const from = path[i];
+    const big = [to, from].includes("g") ? "g" : [to, from].includes("atoms") ? "atoms" : "mc";
+    const [own, other] = factors[big];
+    return [to === big ? own : other, names[i + 1], from === big ? own : other, names[i]];
+  });
+  const [top, topUnit, bottom, bottomUnit] = bars[at];
+  const traded = [bottom, topUnit, top, bottomUnit];
+  const used = [path[at], path[at + 1]];
+  const rule = used.includes("g") ? `The molar mass of ${chemical} is ${show(mass)}. Molar mass goes with g.`
+    : used.includes("atoms") ? `Count the atoms in 1 molecule: ${atoms(chemical).map(([e]) => countingWork(chemical, e)).join(", ")}.`
+      : "Avogadro's number goes with mc.";
+  const swapNumber = (right, wrong) => [top === right ? wrong : top, topUnit, bottom === right ? wrong : bottom, bottomUnit];
+  const parts = formulaParts(chemical);
+  const kinds = {
+    "upside down": [upsideDown(bars[at]), "Check that the units zigzag from the top to the bottom."],
+    "wrong units": [traded, "Check which number goes with each unit."],
+    outside: [swapNumber(mass, round(parts.reduce((sum, { element: e, small }) => sum + small * ELEMENTS[e][1], 0))), "Check the molar mass. Look at the small number outside the ( )."],
+    "atomic number": [swapNumber(mass, atoms(chemical).reduce((sum, [e, n]) => sum + n * ELEMENTS[e][0], 0)), "Check the molar mass with your periodic table. The mass has decimals."],
+    count: [swapNumber(inOne, parts.reduce((sum, { small }) => sum + small, 0)), "Count the atoms in 1 molecule again. Look at the small number outside the ( )."],
+  };
+  const [wrongBar, clue] = kinds[type];
+  const isFlip = type === "upside down";
+  const given = path[0] === "mc" ? tidy(pickNumber(1.1, 9.8, 2) * 1e23) : path[0] === "g" ? pickNumber(20, 95) : pickNumber(1.2, 8, 2);
+  return barProblem({
+    question: `How many ${path.at(-1)} are in ${show(given)} ${path[0]} of ${chemical}?`,
+    notes: [`Pathway: ${names.join(" → ")}`],
+    given, givenUnit: names[0], bars, unit: names.at(-1),
+    sayAnswer: (n) => (n < 0.001 ? threeFigures(n) : show(n)),
+    oks: path.slice(1).map(() => "The numbers go with the right units, and the units zigzag."),
+    mistake: [at, wrongBar], clue,
+    fix: {
+      others: isFlip ? [traded] : [wrongBar, type === "wrong units" ? upsideDown(bars[at]) : traded],
+      hint: `${isFlip ? `${bottomUnit} is on the top before this. It goes on the bottom next. ` : ""}${rule}${isFlip ? "" : " Check that the units zigzag too."}`,
+      because: isFlip ? `Yes! ${bottomUnit} zigzags from the top to the bottom.` : `Yes! ${rule}`,
+    },
+  });
+}
+
 const MISTAKES = {
+  2: [
+    () => convert(["ft", "in"], [{ in: 12, ft: 1 }], 0, "upside down"),
+    () => convert(["in", "ft", "yd"], [{ in: 12, ft: 1 }, { ft: 3, yd: 1 }], 1, "wrong units"),
+    () => convert(["g", "lb", "oz"], [{ g: 454, lb: 1 }, { oz: 16, lb: 1 }], 1, { oz: 12, lb: 1 }, { low: 500, high: 950 }),
+    () => convert(["km", "mile", "ft"], [{ km: 1.61, mile: 1 }, { ft: 5280, mile: 1 }], 0, "wrong units", { low: 2, high: 9 }),
+    () => convert(["cm", "in", "ft"], [{ cm: 2.54, in: 1 }, { in: 12, ft: 1 }], 1, "upside down"),
+    () => convert(["g", "cg"], [{ cg: 1, g: 1e-2 }], 0, "wrong units", metric),
+    () => convert(["mL", "L", "dL"], [{ mL: 1, L: 1e-3 }, { dL: 1, L: 1e-1 }], 0, { mL: 1, L: 1e3 }, metric),
+    () => convert(["km", "m", "cm"], [{ km: 1, m: 1e3 }, { cm: 1, m: 1e-2 }], 1, "wrong units", { ...metric, low: 2, high: 9 }),
+  ],
+  6: [
+    () => balanceToFix("N₂ + H₂ → NH₃", [1, 3, 2], 1, 2),
+    () => balanceToFix("C₃H₈ + O₂ → CO₂ + H₂O", [1, 5, 3, 4], 1, pickOne([3, 7])),
+    () => balanceToFix("Al + Cl₂ → AlCl₃", [2, 3, 2], 0, 1),
+    () => (Math.random() < 0.5 ? balanceToFix("Mg + O₂ → MgO", [2, 1, 2], 2, 1, "MgO₂") : balanceToFix("Na + Cl₂ → NaCl", [2, 1, 2], 2, 1, "NaCl₂")),
+    () => countToFix(...pickOne(COUNT_FORGOT_OUTSIDE), "outside"),
+    () => countToFix(...pickOne(COUNT_FORGOT_FRONT), "coefficient"),
+    () => (Math.random() < 0.5 ? simplifyToFix("SO₂ + O₂ → SO₃", [2, 1, 2]) : simplifyToFix("CH₄ + O₂ → CO₂ + H₂O", [1, 2, 1, 2])),
+  ],
+  8: [
+    () => molesToFix(pickOne(["CO₂", "NH₃"]), ["g", "mol"], 0, "upside down"),
+    () => molesToFix(pickOne(["Ca(NO₃)₂", "Mg(OH)₂"]), ["g", "mol"], 0, "outside"),
+    () => molesToFix(pickOne(["H₂O", "CH₄"]), ["mol", "mc"], 0, "wrong units"),
+    () => molesToFix(pickOne(["K₂CO₃", "H₂SO₄"]), ["g", "mol", "mc"], 0, "wrong units"),
+    () => molesToFix(pickOne(["C₃H₈", "O₂"]), ["mc", "mol", "g"], 0, "upside down"),
+    () => molesToFix(pickOne(["NaCl", "MgCl₂"]), ["mol", "g"], 0, "atomic number"),
+    () => molesToFix(pickOne(["Al(NO₃)₃", "Ca(OH)₂"]), ["mol", "mc", "atoms"], 1, "count"),
+  ],
   9: [
     () => gramsToGrams("2 Mg + O₂ → 2 MgO", "Mg", "MgO", 20, 60, "first mass"),
     () => gramsToGrams("4 Al + 3 O₂ → 2 Al₂O₃", "Al", "Al₂O₃", 20, 60, "last mass"),

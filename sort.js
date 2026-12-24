@@ -49,7 +49,7 @@ function startSort() {
       card.isMissed = true;
       deck.push(card);
       streak.reset();
-      showFeedback("hint", `${card.short || `“${card.text}”`} goes in ${card.pile}. ${card.why} This card will come back.`);
+      showFeedback("hint", `${card.short || `“${card.text}”`} ${card.goes || "goes in"} ${card.pile}. ${card.why} This card will come back.`);
     }
     if (deck.length) {
       draw();

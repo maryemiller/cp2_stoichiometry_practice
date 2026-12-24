@@ -16,7 +16,5 @@ Practice materials for CP2 Chemistry students.
 - `climb.js`: the Heating Curve Climb game for Chapter 14.
 - `fix-problems.js`, `sort-cards.js`, `match-pairs.js`: what is in the Fix the Mistake, Sort It and Matching games, by chapter. `fix.js`, `sort.js` and `match.js` run them.
 - `games.js`, `games.css`: shared by every game.
-- `fix-problems.js`, `sort-cards.js`, `match-pairs.js`: what is in the Fix the Mistake, Sort It and Matching games, by chapter. `fix.js`, `sort.js` and `match.js` run them.
-- `games.js`, `games.css`: shared by every game.
 - `chapter-15-equation-problems.js`: mass percent, molarity, molality, dilution, and boiling and freezing points.
 - `chapter-9-*problems.js`: Chapter 9 stoichiometry and limiting reactant problems.
