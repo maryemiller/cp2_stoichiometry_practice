@@ -21,11 +21,19 @@ function dealCounts(all, howMany = 6) {
   return shuffle(Object.values(byCount)).slice(0, howMany).map(({ left, count, hint }) => ({ left, right: String(count), hint }));
 }
 
-/* [coefficient, chemical, element] */
-const COUNTING = [
-  [1, "N₂", "N"], [2, "H₂O", "O"], [1, "AlCl₃", "Cl"], [3, "CO₂", "C"], [2, "O₂", "O"], [2, "H₂O", "H"], [2, "NH₃", "H"], [3, "CO₂", "O"], [3, "H₂O", "H"],
-  [2, "CH₄", "H"], [2, "H₂SO₄", "O"], [1, "Al(NO₃)₃", "O"], [3, "AlCl₃", "Cl"], [5, "H₂O", "H"], [5, "O₂", "O"], [3, "H₂SO₄", "O"], [4, "NH₃", "H"], [2, "Ca(NO₃)₂", "O"],
-];
+/* [coefficient, chemical, what to count] */
+const COUNTING = {
+  together: [
+    [1, "Na₂SO₄", "SO₄"], [1, "Ca(NO₃)₂", "NO₃"], [2, "K₂CO₃", "CO₃"], [1, "Al(NO₃)₃", "NO₃"], [3, "NaOH", "OH"], [2, "Mg(OH)₂", "OH"], [2, "(NH₄)₂SO₄", "NH₄"],
+    [2, "Ca₃(PO₄)₂", "PO₄"], [5, "KNO₃", "NO₃"], [2, "Al(OH)₃", "OH"], [3, "Ca(NO₃)₂", "NO₃"], [2, "Al₂(SO₄)₃", "SO₄"], [2, "K₃PO₄", "K"], [4, "Mg(OH)₂", "OH"],
+    [4, "(NH₄)₂CO₃", "NH₄"], [3, "Al(NO₃)₃", "NO₃"], [5, "Ca(OH)₂", "OH"], [4, "Al(NO₃)₃", "NO₃"],
+  ],
+  separate: [
+    [1, "NaNO₃", "N"], [1, "Mg(OH)₂", "O"], [2, "H₂O", "O"], [1, "Al(NO₃)₃", "N"], [3, "CO₂", "C"], [1, "K₃PO₄", "O"], [2, "(NH₄)₂SO₄", "N"], [5, "KNO₃", "N"],
+    [1, "Ca(NO₃)₂", "O"], [3, "Ca(OH)₂", "H"], [2, "Al(OH)₃", "H"], [3, "CO₂", "O"], [2, "H₂SO₄", "O"], [2, "CH₄", "H"], [1, "Al(NO₃)₃", "O"], [3, "KNO₃", "O"],
+    [5, "Mg(OH)₂", "O"], [5, "O₂", "O"], [2, "Ca(NO₃)₂", "O"], [3, "H₂SO₄", "O"],
+  ],
+};
 
 const MATCHES = {
   "2-english": {
@@ -45,12 +53,12 @@ const MATCHES = {
   },
   6: {
     ask: "Match each one to its count.",
-    deal: () => dealCounts(COUNTING.map(([coefficient, chemical, e]) => {
-      const { small, outside } = formulaParts(chemical).find((part) => part.element === e);
+    deal: () => dealCounts(COUNTING[keepsIonsTogether ? "together" : "separate"].map(([coefficient, chemical, unit]) => {
+      const { small, outside } = unitParts(chemical).find((part) => part.unit === unit);
       const count = coefficient * small * outside;
       const work = [coefficient, outside, small].filter((n) => n > 1);
       const name = coefficient > 1 ? `${coefficient} ${chemical}` : chemical;
-      return { left: `${e} atoms in ${name}`, count, hint: `${e} in ${name}: ${work.length > 1 ? `${work.join(" × ")} = ` : ""}${count}.` };
+      return { left: `${unit}${POLYATOMIC.includes(unit) ? "" : " atoms"} in ${name}`, count, hint: `${unit} in ${name}: ${work.length > 1 ? `${work.join(" × ")} = ` : ""}${count}.` };
     })),
   },
   8: {

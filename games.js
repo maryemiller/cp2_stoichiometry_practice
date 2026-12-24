@@ -99,7 +99,8 @@ function openGame(newRound) {
   };
   $("again").addEventListener("click", begin);
   $("app").hidden = false;
-  begin();
+  if ("ions" in document.body.dataset) askAboutIons(begin);
+  else begin();
 }
 
 /* ---------- The heating curve (the page also needs heating.js) ---------- */

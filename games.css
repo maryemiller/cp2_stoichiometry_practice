@@ -58,7 +58,7 @@ button.work-step { cursor: pointer; }
 button.work-step:hover { background: #eef4fc; }
 button.work-step:disabled { border-color: #c3cad8; background: #f6f7fa; color: #596377; cursor: default; }
 .work-name { min-width: 7.5rem; color: #48536a; font-size: 1rem; font-weight: 600; }
-.work-text { font-weight: 700; }
+.work-text { font-weight: 700; white-space: pre-line; }
 div.work-step { border-color: #c3cad8; }
 .work-step.mistake { border: 2px dashed #a3480b; background: #fff1d6; }
 .work-step.repaired { border-color: #2c7a34; background: #dcf5dc; }
@@ -76,6 +76,12 @@ div.work-step { border-color: #c3cad8; }
 .pile:hover { outline: 3px solid var(--navy); }
 .stack { display: flex; justify-content: center; gap: .25rem; min-height: 1.5rem; }
 .stack i { width: 1rem; height: 1.375rem; border: 2px solid var(--navy); border-radius: .1875rem; background: #fff; }
+
+/* Polyatomic ions: together or separate */
+#mode { margin: .5rem 0 0; color: #48536a; font-size: 1rem; font-weight: 600; }
+#ion-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .75rem; margin-top: 1rem; }
+#ion-choices .choice { display: grid; gap: .25rem; padding: 1rem; }
+#ion-choices span { color: var(--ink); font-size: 1rem; font-weight: 500; }
 
 /* Matching */
 #board { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-top: 1rem; }

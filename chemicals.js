@@ -173,3 +173,20 @@ function drawMassTable(active) {
   table.append(head, body);
   box.replaceChildren(table);
 }
+
+/* ---------- Solubility rules and the activity series (Chapter 6) ---------- */
+
+const SOLUBILITY = {
+  alkali: "Alkali metals (like Na and K) are always soluble.",
+  "NH₄": "NH₄ is always soluble.",
+  "NO₃": "NO₃ is always soluble.",
+  Cl: "Cl is soluble, except with silver, lead(II) and mercury(I).",
+  Br: "Br is soluble, except with silver, lead(II) and mercury(I).",
+  "SO₄": "SO₄ is soluble, except with calcium, strontium, barium and lead(II).",
+  OH: "OH is insoluble, except with calcium, strontium and barium.",
+  S: "S is insoluble, except with alkaline earth metals.",
+  "CO₃": "CO₃ is insoluble.",
+  "PO₄": "PO₄ is insoluble.",
+};
+
+const ACTIVITY = ["Li", "Rb", "K", "Ba", "Ca", "Na", "Mg", "Al", "Mn", "Zn", "Cr", "Fe", "Cd", "Co", "Ni", "Sn", "Pb", "H", "Cu", "Ag", "Hg", "Pt", "Au"];

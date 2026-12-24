@@ -12,6 +12,28 @@ const BALANCING = [
   ["Fe + O₂ → Fe₂O₃", [4, 3, 2], [2, 3, 2]], ["KClO₃ → KCl + O₂", [2, 2, 3], [1, 1, 3]], ["C₂H₄ + O₂ → CO₂ + H₂O", [1, 3, 2, 2], [1, 2, 2, 2]],
   ["Na + Cl₂ → NaCl", [2, 1, 2], [1, 1, 2]], ["H₂S + O₂ → SO₂ + H₂O", [2, 3, 2, 2], [2, 2, 2, 2]], ["SO₂ + O₂ → SO₃", [2, 1, 2], [1, 1, 1]],
 ];
+const BALANCING_IONS = [
+  ["Ca(OH)₂ + HNO₃ → Ca(NO₃)₂ + H₂O", [1, 2, 1, 2], [1, 1, 1, 2]], ["K₂SO₄ + Ba(NO₃)₂ → BaSO₄ + KNO₃", [1, 1, 1, 2], [1, 1, 1, 1]],
+  ["NaOH + MgCl₂ → NaCl + Mg(OH)₂", [2, 1, 2, 1], [1, 1, 2, 1]], ["AgNO₃ + K₃PO₄ → Ag₃PO₄ + KNO₃", [3, 1, 1, 3], [1, 1, 1, 3]],
+  ["Mg + AgNO₃ → Ag + Mg(NO₃)₂", [1, 2, 2, 1], [1, 2, 1, 1]], ["Al + Pb(NO₃)₂ → Pb + Al(NO₃)₃", [2, 3, 3, 2], [1, 3, 3, 1]],
+  ["Al(OH)₃ + H₂SO₄ → Al₂(SO₄)₃ + H₂O", [2, 3, 1, 6], [2, 3, 1, 3]], ["(NH₄)₂SO₄ + BaCl₂ → BaSO₄ + NH₄Cl", [1, 1, 1, 2], [1, 1, 1, 1]],
+];
+
+/* Metals that can be alone, and what each metal (or H) is with when it is in a compound. */
+const ALONE = ["Mg", "Al", "Zn", "Fe", "Ni", "Pb", "Cu", "Ag"];
+const COMPOUNDS = { K: "KBr", Ca: "CaCl₂", Na: "NaCl", Mg: "MgCl₂", Al: "Al(NO₃)₃", Zn: "ZnCl₂", Ni: "NiCl₂", Pb: "Pb(NO₃)₂", H: "HCl", Cu: "CuCl₂", Ag: "AgNO₃" };
+
+/* [formula, the rule in SOLUBILITY, the exception if there is one] */
+const SOLIDS = [
+  ["AgCl", "Cl", "Ag is silver."], ["PbCl₂", "Cl", "Pb is lead."], ["AgBr", "Br", "Ag is silver."],
+  ["BaSO₄", "SO₄", "Ba is barium."], ["SrSO₄", "SO₄", "Sr is strontium."], ["PbSO₄", "SO₄", "Pb is lead."],
+  ["CaCO₃", "CO₃"], ["MgCO₃", "CO₃"], ["Ag₃PO₄", "PO₄"], ["Ca₃(PO₄)₂", "PO₄"], ["Mg(OH)₂", "OH"], ["Al(OH)₃", "OH"], ["CuS", "S"], ["PbS", "S"],
+];
+const DISSOLVED = [
+  ["NaCl", "alkali"], ["K₂CO₃", "alkali"], ["Na₃PO₄", "alkali"], ["NaOH", "alkali"], ["K₂S", "alkali"], ["NH₄Cl", "NH₄"], ["(NH₄)₂CO₃", "NH₄"],
+  ["AgNO₃", "NO₃"], ["Pb(NO₃)₂", "NO₃"], ["Ca(NO₃)₂", "NO₃"], ["MgCl₂", "Cl"], ["CuCl₂", "Cl"], ["CaBr₂", "Br"], ["MgSO₄", "SO₄"], ["CuSO₄", "SO₄"],
+  ["Ba(OH)₂", "OH", "Ba is barium."],
+];
 
 const SORTS = {
   2: {
@@ -23,17 +45,37 @@ const SORTS = {
   },
   6: {
     piles: ["Balanced", "Not balanced"], ask: "Count each side. Is this equation balanced?",
-    cards: () => shuffle(BALANCING).map(([equation, right, wrong], i) => {
+    cards: () => shuffle([...shuffle(BALANCING).slice(0, 4), ...shuffle(BALANCING_IONS).slice(0, 6)]).map(([equation, right, wrong], i) => {
       const isBalanced = i % 2 === 0;
       const coefs = isBalanced ? right : wrong;
       const [left, other] = countSides(equation, coefs);
-      const off = Object.keys(left).find((e) => left[e] !== other[e]);
+      const off = lastHandO(Object.keys(left)).find((unit) => left[unit] !== other[unit]);
       const written = writeEquation(equation, coefs);
       return {
         text: written, pile: isBalanced ? "Balanced" : "Not balanced",
         why: isBalanced ? `${listCounts(left)} on both sides.` : `${off} = ${left[off]} on the left and ${other[off]} on the right.`,
       };
     }),
+  },
+  "6-react": {
+    piles: ["Reaction", "No reaction"], ask: "Use your activity series. Will there be a reaction?",
+    cards: () => ALONE.flatMap((alone) => Object.entries(COMPOUNDS)
+      .filter(([inside]) => inside !== alone && !(alone === "Pb" && inside === "H"))
+      .map(([inside, compound]) => {
+        const isHigher = ACTIVITY.indexOf(alone) < ACTIVITY.indexOf(inside);
+        return {
+          text: `${alone} + ${compound} → ?`, pile: isHigher ? "Reaction" : "No reaction",
+          why: isHigher
+            ? `${alone} is higher than ${inside} on the activity series, so ${alone} takes the place of ${inside}.`
+            : `${alone} is lower than ${inside} on the activity series, so ${alone} can't take its place.`,
+        };
+      })),
+  },
+  "6-solid": {
+    piles: ["Solid (s)", "Dissolved (aq)"], ask: "Use your solubility rules. Is this a solid, or is it dissolved?",
+    cards: () => [[SOLIDS, "Solid (s)"], [DISSOLVED, "Dissolved (aq)"]].flatMap(([list, pile]) => list.map(([text, rule, exception]) => ({
+      text, pile, why: SOLUBILITY[rule] + (exception ? ` ${exception}` : ""),
+    }))),
   },
   8: {
     piles: ["Molar mass", "Avogadro's number"], ask: "Which one do you use for this step?",

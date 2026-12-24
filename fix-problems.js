@@ -349,23 +349,24 @@ const metric = { isMetric: true };
 
 /* The counts on each side, such as [{ N: 2, H: 6 }, { N: 2, H: 6 }]. coefs has one number for each formula. */
 function countSides(equation, coefs) {
+  const ions = ionsInEquation(equation);
   let i = 0;
   return equation.split(" → ").map((side) => side.split(" + ").reduce((counts, chemical) => {
     const coefficient = coefs[i++];
-    atoms(chemical).forEach(([e, n]) => { counts[e] = (counts[e] || 0) + n * coefficient; });
+    countUnits(chemical, ions).forEach(([unit, n]) => { counts[unit] = (counts[unit] || 0) + n * coefficient; });
     return counts;
   }, {}));
 }
 
-const withCoefficient = (n, chemical) => (n > 1 ? `${n} ${chemical}` : chemical);
+const withCoefficient = (n, chemical) => (n > 1 ? `${n}\u00A0${chemical}` : chemical);
 
 function writeEquation(equation, coefs) {
   let i = 0;
   return equation.split(" → ").map((side) => side.split(" + ").map((chemical) => withCoefficient(coefs[i++], chemical)).join(" + ")).join(" → ");
 }
 
-const listCounts = (counts) => Object.entries(counts).map(([e, n]) => `${e} = ${n}`).join(", ");
-const listBoth = ([left, right]) => `Left: ${listCounts(left)}. Right: ${listCounts(Object.fromEntries(Object.keys(left).map((e) => [e, right[e]])))}`;
+const listCounts = (counts) => Object.entries(counts).map(([e, n]) => `${e}\u00A0=\u00A0${n}`).join(", ");
+const listBoth = ([left, right]) => `Left: ${listCounts(left)}\nRight: ${listCounts(Object.fromEntries(Object.keys(left).map((e) => [e, right[e]])))}`;
 
 /* Each formula is a step. One of them is wrong. looks is how the wrong formula is written. */
 function balanceToFix(equation, answer, at, wrongCoefficient, looks) {
@@ -376,17 +377,18 @@ function balanceToFix(equation, answer, at, wrongCoefficient, looks) {
   const wrongEquation = `${written.slice(0, leftSize).join(" + ")} → ${written.slice(leftSize).join(" + ")}`;
   const wrongCounts = countSides(wrongEquation, coefs);
   const rightCounts = countSides(equation, answer);
-  const off = Object.keys(wrongCounts[0]).filter((e) => wrongCounts[0][e] !== wrongCounts[1][e]);
+  const off = lastHandO(Object.keys(wrongCounts[0])).filter((unit) => wrongCounts[0][unit] !== wrongCounts[1][unit]);
   const chemical = formulas[at];
   const right = withCoefficient(answer[at], chemical);
   const extra = [1, 2, 3, 4, 5, 6].filter((n) => n !== answer[at] && n !== wrongCoefficient);
-  const mine = atoms(chemical).find(([e]) => off.includes(e))?.[0] || off[0];
+  const inIt = countUnits(chemical, ionsInEquation(equation)).map(([unit]) => unit);
+  const mine = off.find((unit) => inIt.includes(unit)) || off[0];
   return {
     question: `Balance this equation: ${equation}`,
     steps: [
       ...formulas.map((_, i) => ({
         name: i < leftSize ? "Left side" : "Right side", text: withCoefficient(coefs[i], written[i]), after: i === at ? right : undefined,
-        ok: `Look at the counts. ${off.join(" and ")} ${off.length > 1 ? "do" : "does"} not match.`,
+        ok: looks ? "The small numbers match the equation in the question. Check the other formulas." : `Look at the counts. ${off.join(" and ")} ${off.length > 1 ? "do" : "does"} not match.`,
       })),
       { name: "Counts", text: listBoth(wrongCounts), after: listBoth(rightCounts) },
     ],
@@ -405,33 +407,38 @@ function balanceToFix(equation, answer, at, wrongCoefficient, looks) {
   };
 }
 
-/* Counting the atoms in something like 3 Ca(OH)₂. forgot: "outside" (the small number after the ( )) or "coefficient" */
+/* Counting something like 3 Ca(OH)₂. forgot: "outside" (the small number after the ( )) or "coefficient" */
 function countToFix(coefficient, chemical, unit, forgot) {
-  const all = atoms(chemical);
+  const all = countUnits(chemical);
+  const isIon = POLYATOMIC.includes(unit);
   const work = (e) => {
-    const { small, outside } = formulaParts(chemical).find((part) => part.element === e);
+    const { small, outside } = unitParts(chemical).find((part) => part.unit === e);
     return { small, outside, numbers: [coefficient, outside, small].filter((n) => n > 1) };
   };
   const { small, outside, numbers } = work(unit);
   const right = coefficient * outside * small;
   const wrong = forgot === "outside" ? coefficient * small : outside * small;
-  const total = countAtoms(chemical) * coefficient;
+  const list = (count) => (keepsIonsTogether
+    ? all.map(([e, n]) => `${e} = ${e === unit ? count : n * coefficient}`).join(", ")
+    : `${countAtoms(chemical) * coefficient - right + count} atoms in all`);
   const say = (n) => `${unit} = ${n}`;
   return {
-    question: `Count the atoms in ${coefficient} ${chemical}.`,
+    question: `Count the atoms${keepsIonsTogether ? " and polyatomic ions" : ""} in ${coefficient} ${chemical}.`,
     steps: all.map(([e, n]) => ({
       name: `Count ${e}`, text: `${e} = ${e === unit ? wrong : n * coefficient}`, after: e === unit ? say(right) : undefined,
       ok: `${e} = ${work(e).numbers.length > 1 ? `${work(e).numbers.join(" × ")} = ` : ""}${n * coefficient}.`,
     })),
     wrong: all.findIndex(([e]) => e === unit),
-    clue: forgot === "outside" ? "Look at the small number outside the ( ). It multiplies everything inside." : "The big number in front multiplies every atom.",
+    clue: forgot === "outside" ? "Look at the small number outside the ( ). It multiplies everything inside." : "The big number in front multiplies everything.",
     fix: {
-      ask: `How many ${unit} atoms are in ${coefficient} ${chemical}?`, right: say(right),
+      ask: `How many ${unit}${isIon ? "" : " atoms"} are in ${coefficient} ${chemical}?`, right: say(right),
       others: [...new Set([wrong, right + coefficient, coefficient + outside + small])].filter((n) => n !== right).slice(0, 2).map(say),
-      hint: "Multiply the big number in front, the small number outside the ( ), and the small number after the element.",
+      hint: isIon
+        ? `Multiply the big number in front and the small number outside the ( ). No small number means 1.`
+        : "Multiply the big number in front, the small number outside the ( ), and the small number after the element.",
       because: `Yes! ${numbers.join(" × ")} = ${right}.`,
     },
-    answers: [`${total - right + wrong} atoms in all`, `${total} atoms in all`],
+    answers: [list(wrong), list(right)],
   };
 }
 
@@ -444,20 +451,28 @@ function simplifyToFix(equation, answer) {
     question: `Balance this equation: ${equation}`,
     steps: [
       { name: "Coefficients", text: writeEquation(equation, twice), after: writeEquation(equation, answer), ok: "The counts are equal." },
-      { name: "Check 1", text: `Are the counts equal? Yes. ${listBoth(countSides(equation, twice))}`, after: `Are the counts equal? Yes. ${listBoth(countSides(equation, answer))}`, ok: "The counts are equal on both sides." },
+      { name: "Check 1", text: `Are the counts equal? Yes.\n${listBoth(countSides(equation, twice))}`, after: `Are the counts equal? Yes.\n${listBoth(countSides(equation, answer))}`, ok: "The counts are equal on both sides." },
       { name: "Check 2", text: "Can you simplify the coefficients? No", after: "Can you simplify the coefficients? Not anymore" },
     ],
     wrong: 2, clue: "Look at the coefficients in front. Is there a number that divides all of them?",
     fix: {
-      ask: "Can you simplify the coefficients?", right: "Yes, divide them all by 2", others: ["No, they are simplified", `Yes, divide the counts ${counts.join(" and ")} by 2`],
+      ask: "Can you simplify the coefficients?", right: "Yes, divide them all by 2", others: ["No, they are simplified", `Yes, divide the counts ${counts.join(", ").replace(/, (\d+)$/, " and $1")} by 2`],
       hint: `Counts are not coefficients. The coefficients are the big numbers in front: ${front}. Is there a number that divides all of them?`, because: `Yes! ${front} are all even, so divide them all by 2.`,
     },
     answers: [writeEquation(equation, twice), writeEquation(equation, answer)],
   };
 }
 
-const COUNT_FORGOT_OUTSIDE = [[2, "Al(NO₃)₃", "N"], [3, "Ca(OH)₂", "H"], [2, "Mg(NO₃)₂", "O"], [3, "Mg(OH)₂", "O"]];
-const COUNT_FORGOT_FRONT = [[3, "H₂SO₄", "O"], [2, "Na₂CO₃", "Na"], [4, "NH₃", "H"], [2, "Al₂O₃", "Al"]];
+/* [coefficient, chemical, what was counted wrong] */
+const COUNT_FORGOT_OUTSIDE = {
+  together: [[2, "Al(NO₃)₃", "NO₃"], [3, "Ca(OH)₂", "OH"], [2, "Mg(NO₃)₂", "NO₃"], [3, "(NH₄)₂CO₃", "NH₄"]],
+  separate: [[2, "Al(NO₃)₃", "N"], [3, "Ca(OH)₂", "H"], [2, "Mg(NO₃)₂", "O"], [3, "(NH₄)₂CO₃", "N"]],
+};
+const COUNT_FORGOT_FRONT = {
+  together: [[3, "H₂SO₄", "H"], [2, "Na₂CO₃", "Na"], [4, "Ca(NO₃)₂", "NO₃"], [2, "K₃PO₄", "K"]],
+  separate: [[3, "H₂SO₄", "O"], [2, "Na₂CO₃", "Na"], [4, "Ca(NO₃)₂", "N"], [2, "K₃PO₄", "O"]],
+};
+const pickCount = (list) => pickOne(list[keepsIonsTogether ? "together" : "separate"]);
 
 /* ---------- Chapter 8 ---------- */
 
@@ -524,13 +539,27 @@ const MISTAKES = {
     () => convert(["km", "m", "cm"], [{ km: 1, m: 1e3 }, { cm: 1, m: 1e-2 }], 1, "wrong units", { ...metric, low: 2, high: 9 }),
   ],
   6: [
-    () => balanceToFix("N₂ + H₂ → NH₃", [1, 3, 2], 1, 2),
-    () => balanceToFix("C₃H₈ + O₂ → CO₂ + H₂O", [1, 5, 3, 4], 1, pickOne([3, 7])),
-    () => balanceToFix("Al + Cl₂ → AlCl₃", [2, 3, 2], 0, 1),
-    () => (Math.random() < 0.5 ? balanceToFix("Mg + O₂ → MgO", [2, 1, 2], 2, 1, "MgO₂") : balanceToFix("Na + Cl₂ → NaCl", [2, 1, 2], 2, 1, "NaCl₂")),
-    () => countToFix(...pickOne(COUNT_FORGOT_OUTSIDE), "outside"),
-    () => countToFix(...pickOne(COUNT_FORGOT_FRONT), "coefficient"),
-    () => (Math.random() < 0.5 ? simplifyToFix("SO₂ + O₂ → SO₃", [2, 1, 2]) : simplifyToFix("CH₄ + O₂ → CO₂ + H₂O", [1, 2, 1, 2])),
+    () => balanceToFix("Ca(OH)₂ + HNO₃ → Ca(NO₃)₂ + H₂O", [1, 2, 1, 2], 1, 1),
+    () => balanceToFix("AgNO₃ + K₃PO₄ → Ag₃PO₄ + KNO₃", [3, 1, 1, 3], 0, pickOne([1, 2])),
+    () => pickOne([
+      () => balanceToFix("Mg + AgNO₃ → Ag + Mg(NO₃)₂", [1, 2, 2, 1], 2, 1),
+      () => balanceToFix("Al + Pb(NO₃)₂ → Pb + Al(NO₃)₃", [2, 3, 3, 2], 3, 1),
+    ])(),
+    () => pickOne([
+      () => balanceToFix("N₂ + H₂ → NH₃", [1, 3, 2], 1, 2),
+      () => balanceToFix("C₃H₈ + O₂ → CO₂ + H₂O", [1, 5, 3, 4], 1, pickOne([3, 7])),
+      () => balanceToFix("Al + Cl₂ → AlCl₃", [2, 3, 2], 0, 1),
+    ])(),
+    () => pickOne([
+      () => balanceToFix("K₂SO₄ + Ba(NO₃)₂ → BaSO₄ + KNO₃", [1, 1, 1, 2], 3, 1, "K(NO₃)₂"),
+      () => balanceToFix("Mg + O₂ → MgO", [2, 1, 2], 2, 1, "MgO₂"),
+    ])(),
+    () => countToFix(...pickCount(COUNT_FORGOT_OUTSIDE), "outside"),
+    () => countToFix(...pickCount(COUNT_FORGOT_FRONT), "coefficient"),
+    () => pickOne([
+      () => simplifyToFix("Ca(OH)₂ + HNO₃ → Ca(NO₃)₂ + H₂O", [1, 2, 1, 2]),
+      () => simplifyToFix("SO₂ + O₂ → SO₃", [2, 1, 2]),
+    ])(),
   ],
   8: [
     () => molesToFix(pickOne(["CO₂", "NH₃"]), ["g", "mol"], 0, "upside down"),
