@@ -1,0 +1,38 @@
+/* Game pages. Everything else comes from styles.css and practice.css. */
+.scores { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: 0; font-size: 1rem; font-weight: 700; color: #48536a; }
+.scores span { color: var(--navy); font-size: 1.25rem; }
+#stars { display: flex; gap: .5rem; font-size: 3rem; line-height: 1.2; color: #d5dae3; }
+#stars .won { color: #e0a21b; }
+
+.practice .question { color: var(--ink); font: inherit; font-size: 1.375rem; font-weight: 700; line-height: 1.35; }
+
+/* Heating Curve Climb */
+.climb #graph { margin: 0; padding-top: 4.5rem; }
+.climb #plot { margin-top: 0; }
+.climb #plot .climbed { stroke: var(--navy); stroke-width: 7; stroke-linecap: round; }
+/* The numbers sit under the line, so the climber never covers them. */
+.climb #plot .circle { transform: translate(-15%, 22%); }
+.climb #plot .flag { font-size: 1.75rem; line-height: 1; transform: translate(-15%, -100%); }
+.climb #climber { position: absolute; z-index: 1; width: 3.75rem; height: 3.75rem; transform: translate(-50%, -96%); pointer-events: none; }
+.climb #climber svg { position: static; display: block; }
+.climb #climber .part { opacity: 0; transition: opacity .4s; }
+.climb #climber[data-look="solid"] .solid,
+.climb #climber[data-look="melting"] .melting,
+.climb #climber[data-look="liquid"] .liquid,
+.climb #climber[data-look="boiling"] .boiling,
+.climb #climber[data-look="gas"] .gas { opacity: 1; }
+.climb #climber.slip svg { animation: slip .5s; }
+.climb #climber.cheer svg { animation: cheer .6s 3; }
+@keyframes slip { 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+@keyframes cheer { 50% { transform: translateY(-.75rem); } }
+.under-graph { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1rem; margin-bottom: 1rem; }
+#temperature { margin: 0; }
+.climb #answers.toggles { display: grid; grid-template-columns: repeat(5, minmax(0, 5rem)); gap: .5rem; }
+.climb .toggles .choice { padding: .5rem; }
+.climb #task.moving { visibility: hidden; }
+@media (max-width: 36rem) {
+  .climb #graph { padding-top: 3.25rem; }
+  .climb #plot { height: 11.5rem; }
+  .climb #climber { width: 3rem; height: 3rem; }
+}
+@media (prefers-reduced-motion: reduce) { .climb #climber svg { animation: none !important; } }
