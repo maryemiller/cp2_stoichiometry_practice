@@ -6,7 +6,7 @@
           name with "-independent" at the end. Use null when there is no guided page.
   games:  [name, page, words students might search for]
 */
-const CHAPTERS = [
+const SITE_CHAPTERS = [
   {
     page: "ch2.html", number: "Chapter 2", name: "Dimensional Analysis",
     words: "fraction bars 9 steps units zigzag conversion factor",

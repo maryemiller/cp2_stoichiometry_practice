@@ -39,7 +39,7 @@
   const dropdown = (label, id, hash) => {
     const button = make("button", { type: "button", class: "bar-link bar-open" }, label);
     const list = make("ul", { id, class: "bar-list" });
-    CHAPTERS.forEach(({ page, number, name }) => {
+    SITE_CHAPTERS.forEach(({ page, number, name }) => {
       const link = make("a", { href: page + hash }, make("strong", {}, number), " ", make("span", {}, name));
       if (!hash && page === file) link.setAttribute("aria-current", "page");
       list.append(make("li", {}, link));
@@ -55,7 +55,7 @@
     make("img", { src: isHome ? "images/title-tall.svg" : "images/title-wide.svg", alt: "", class: "bar-title" }));
   const links = make("nav", { class: "bar-links", "aria-label": "Site" },
     dropdown("Chapters", "bar-chapters", ""), dropdown("Games", "bar-games", "#games"));
-  const bar = make("header", { class: "bar" });
+  const bar = make("header", { class: "site-bar" });
   if (!isHome) bar.append(make("a", { class: "bar-home", href: "index.html" }, "Home"));
   bar.append(logo, links);
 
@@ -89,7 +89,7 @@
     return most && words.some((word) => !/\d/.test(word) && isClose(typed, word, most)) ? 1 : 0;
   };
 
-  const ENTRIES = CHAPTERS.flatMap((chapter) => {
+  const ENTRIES = SITE_CHAPTERS.flatMap((chapter) => {
     const about = split(`${chapter.number} ch`);
     const entry = (kind, name, words, links) => ({
       kind, name, links, chapter: chapter.number, title: split(name), more: [...about, ...split(`${kind} ${words}`)],
@@ -205,7 +205,7 @@
 
   /* ---------- Left pane on chapter pages ---------- */
 
-  const chapter = CHAPTERS.find(({ page }) => page === file);
+  const chapter = SITE_CHAPTERS.find(({ page }) => page === file);
   if (chapter) {
     const group = (title, href, items) => make("li", {},
       href ? make("a", { href, class: "side-head" }, title) : make("span", { class: "side-head" }, title),
@@ -216,8 +216,8 @@
         [...(guided ? [["Guided Practice", guided]] : []), ["Independent Practice", independent]])),
       group("Games", "#games", chapter.games.map(({ name, page }) => [name, page])));
     const button = make("button", { type: "button", class: "side-open" }, `${chapter.number} Menu`);
-    const side = make("nav", { class: "side", "aria-label": chapter.number },
-      button, make("p", { class: "side-title" }, make("strong", {}, chapter.number), make("span", {}, chapter.name)), list);
+    const side = make("nav", { class: "site-side", "aria-label": chapter.number },
+      button, make("p", { class: "side-title" }, make("img", { src: `images/${file.replace(".html", "-title.svg")}`, alt: chapter.number }), make("span", {}, chapter.name)), list);
     // Phones start with the pane closed. Wide screens always show it (site.css).
     const open = opener(button, list, side);
     list.addEventListener("click", () => open(false));

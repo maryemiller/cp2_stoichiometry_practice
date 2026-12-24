@@ -9,7 +9,7 @@ html { scroll-padding-top: 5rem; }
 .light .art { display: none; }
 
 /* ---------- Title bar ---------- */
-.bar { position: relative; z-index: 10; display: flex; align-items: center; gap: .75rem 1rem; padding: .5rem 1.5rem; border-bottom: 4px solid var(--gold); background: var(--navy); color: #fff; }
+.site-bar { position: relative; z-index: 10; display: flex; align-items: center; gap: .75rem 1rem; padding: .5rem 1.5rem; border-bottom: 4px solid var(--gold); background: var(--navy); color: #fff; }
 .bar-home, .bar-link, .bar-search { min-height: 2.75rem; padding: .5rem .875rem; border: 0; border-radius: .5rem; background: none; color: #fff; font: inherit; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .bar-home { background: var(--gold); color: var(--ink); }
 .bar-home:hover { background: #ffd880; }
@@ -32,9 +32,9 @@ html { scroll-padding-top: 5rem; }
 :root { --glass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15.500 15.500 22 22'/%3E%3C/svg%3E"); }
 
 /* The bar stays at the top on chapter pages. It scrolls away on practice pages, to leave room for the problem. */
-.has-side .bar { position: sticky; top: 0; }
+.has-side .site-bar { position: sticky; top: 0; }
 
-.home .bar { padding: 1.25rem max(1.5rem, calc(50% - 37rem)); }
+.home .site-bar { padding: 1.25rem max(1.5rem, calc(50% - 37rem)); }
 .home .bar-logo { gap: 1.25rem; }
 .home .bar-logo img:first-child { height: 6rem; }
 .home .bar-logo .bar-title { height: 5.5rem; }
@@ -62,29 +62,29 @@ html { scroll-padding-top: 5rem; }
 .search-dialog::backdrop { background: rgb(6 28 66 / .65); }
 
 /* ---------- Left pane on chapter pages ---------- */
-.side { color: #fff; background: #08265a; }
-.side ul { margin: 0; padding: 0; list-style: none; }
-.side a, .side-head { display: block; padding: .5rem 1.25rem; color: #fff; line-height: 1.35; text-decoration: none; }
+.site-side { color: #fff; background: #08265a; }
+.site-side ul { margin: 0; padding: 0; list-style: none; }
+.site-side a, .side-head { display: block; padding: .5rem 1.25rem; color: #fff; line-height: 1.35; text-decoration: none; }
 .side-head { padding-top: .75rem; font-weight: 700; }
-.side li li a { padding: .4375rem 1.25rem .4375rem 2.25rem; color: #d5e3f8; }
-.side a:hover { background: var(--gold); color: var(--ink); }
-.side :focus-visible { outline-offset: -3px; }
+.site-side li li a { padding: .4375rem 1.25rem .4375rem 2.25rem; color: #d5e3f8; }
+.site-side a:hover { background: var(--gold); color: var(--ink); }
+.site-side :focus-visible { outline-offset: -3px; }
 .side-list { padding-bottom: 1.5rem; }
 .side-title { display: grid; margin: 0 0 .5rem; padding: 1.5rem 1.25rem 1.125rem; border-bottom: 1px solid #34548c; line-height: 1.3; }
-.side-title strong { color: var(--gold); font-size: 1.5rem; }
+.side-title img { width: auto; max-width: 100%; height: 2.5rem; margin-left: -.0625rem; }
 .side-title span { font-size: 1.125rem; }
 .side-open { display: none; }
 
 @media (min-width: 56.01rem) {
   .has-side { display: grid; grid-template-columns: 17.5rem minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
-  .has-side .bar { grid-column: 1 / -1; }
-  .side { grid-row: 2 / 4; }
-  .side { position: sticky; top: 3.95rem; height: calc(100vh - 3.95rem); overflow-y: auto; }
-  .side .side-list { display: block !important; }
+  .has-side .site-bar { grid-column: 1 / -1; }
+  .site-side { grid-row: 2 / 4; }
+  .site-side { position: sticky; top: 3.95rem; height: calc(100vh - 3.95rem); overflow-y: auto; }
+  .site-side .side-list { display: block !important; }
   .has-side .welcome, .has-side main { grid-column: 2; width: 100%; max-width: 60rem; padding-inline: 2rem; }
 }
 @media (max-width: 56rem) {
-  .side { position: relative; z-index: 4; }
+  .site-side { position: relative; z-index: 4; }
   .side-title { display: none; }
   .side-open { display: flex; align-items: center; gap: .625rem; width: 100%; min-height: 3rem; padding: .5rem 1.5rem; border: 0; background: none; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   .side-open::before { content: ""; width: 1.25rem; height: .875rem; border: solid currentColor; border-width: 3px 0; background: linear-gradient(currentColor, currentColor) center / 100% 3px no-repeat; }
@@ -139,14 +139,14 @@ html { scroll-padding-top: 5rem; }
   .home #now { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 48rem) {
-  .bar { padding: .5rem .75rem; gap: .5rem; }
-  .bar:not(.home .bar) .bar-logo { display: none; }
+  .site-bar { padding: .5rem .75rem; gap: .5rem; }
+  .site-bar:not(.home .site-bar) .bar-logo { display: none; }
   .bar-home, .bar-link, .bar-search { padding: .5rem .5625rem; font-size: 1rem; }
   .bar-search span { display: none; }
   .bar-links { gap: 0; }
   .bar-drop { position: static; }
   .bar-list { left: .75rem; right: .75rem; width: auto; }
-  .home .bar { flex-direction: column; padding: 1rem .75rem .5rem; }
+  .home .site-bar { flex-direction: column; padding: 1rem .75rem .5rem; }
   .home .bar-links { margin: 0; }
   .home .bar-logo { gap: .75rem; }
   .home .bar-logo img:first-child { height: 4rem; }
