@@ -450,7 +450,7 @@ function drawEquation(units, more, active) {
   drawLines(active);
 }
 
-const PROBLEMS = SETS[document.body.dataset.set];
+const PROBLEMS = typeof SETS === "undefined" ? [] : SETS[document.body.dataset.set]; // games have no problem sets
 
 function useEquationProblem(index) {
   beginProblem(index);

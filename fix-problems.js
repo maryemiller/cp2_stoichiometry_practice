@@ -1,0 +1,330 @@
+/*
+  Problems for Fix the Mistake, by chapter. Each one is a function, so the numbers are new every time.
+
+  question  The word problem.        notes  Lines under it, such as the equation and the pathway.
+  steps     The work. Each has name, text and ok (why it is right). after is how it looks once the mistake is fixed.
+            isNew is for a step the student left out.
+  wrong     Which step has the mistake (0 is the first).
+  clue      The hint after two misses.
+  fix       ask, right, others, hint and because
+  answers   [wrong answer, right answer]
+  temps     Chapter 14: the beginning and end temperatures.
+*/
+
+/* ---------- Fraction bars (Chapters 9 and 10) ---------- */
+
+const barText = ([top, topUnit, bottom, bottomUnit]) => `{${show(top)} ${topUnit}/${show(bottom)} ${bottomUnit}}`;
+const upsideDown = ([top, topUnit, bottom, bottomUnit]) => [bottom, bottomUnit, top, topUnit];
+const worked = (given, bars) => bars.reduce((x, [top, , bottom]) => (x * top) / bottom, given);
+
+/* bars are right. mistake is [which bar, how it looks when it is wrong]. */
+function barProblem({ question, notes, given, givenUnit, bars, unit, mistake: [at, wrongBar], oks, clue, fix }) {
+  const wrongBars = bars.map((bar, i) => (i === at ? wrongBar : bar));
+  return {
+    question, notes, clue, wrong: at + 1,
+    steps: [
+      { name: "Given", text: `${show(given)} ${givenUnit}`, ok: "It matches the question." },
+      ...wrongBars.map((bar, i) => ({
+        name: `Fraction bar ${i + 1}`, text: barText(bar), ok: oks[i], after: i === at ? barText(bars[i]) : undefined,
+      })),
+    ],
+    fix: { ask: `What should fraction bar ${at + 1} be?`, right: barText(bars[at]), ...fix, others: fix.others.map(barText) },
+    answers: [worked(given, wrongBars), worked(given, bars)].map((n) => `${show(n)} ${unit}`),
+  };
+}
+
+/* Grams of one chemical to grams of another. type picks the mistake. */
+function gramsToGrams(equation, from, to, low, high, type) {
+  const count = coefficients(equation);
+  const [a, b] = [molarMass(from), molarMass(to)];
+  const given = pickNumber(low, high);
+  const [gFrom, molFrom, molTo, gTo] = [`g ${from}`, `mol ${from}`, `mol ${to}`, `g ${to}`];
+  const bars = [[1, molFrom, a, gFrom], [count[to], molTo, count[from], molFrom], [b, gTo, 1, molTo]];
+  const ratioRule = `The equation has ${count[from]} ${from} and ${count[to]} ${to}.`;
+  const zigzagFix = (i, start) => ({
+    mistake: [i, upsideDown(bars[i])], clue: "Check that the units zigzag from the top to the bottom.",
+    fix: {
+      others: [[bars[i][2], bars[i][1], bars[i][0], bars[i][3]]],
+      hint: `${start} is on the top before this. It goes on the bottom next. Then check which number goes with each unit.`,
+      because: `Yes! ${start} zigzags from the top to the bottom.`,
+    },
+  });
+  const massFix = (i, chemical, mass, n) => {
+    const isLast = i === 2;
+    return {
+      mistake: [i, isLast ? [round(mass * n), gTo, 1, molTo] : [1, molFrom, round(mass * n), gFrom]],
+      clue: "Check each molar mass with your periodic table.",
+      fix: {
+        others: [upsideDown(bars[i]), isLast ? [mass, gTo, n, molTo] : [n, molFrom, mass, gFrom]],
+        hint: `Molar mass is for 1 mol. The big number in front of ${chemical} does not change it. Check that the units zigzag too.`,
+        because: `Yes! The molar mass of ${chemical} is ${show(mass)}. The big number in front does not change it.`,
+      },
+    };
+  };
+  const kinds = {
+    "first mass": () => massFix(0, from, a, count[from]),
+    "last mass": () => massFix(2, to, b, count[to]),
+    "swapped coefficients": () => ({
+      mistake: [1, [count[from], molTo, count[to], molFrom]], clue: "Check the coefficients in the equation.",
+      fix: { others: [[1, molTo, 1, molFrom], upsideDown(bars[1])], hint: `${ratioRule} Each number stays with its chemical.`, because: `Yes! ${ratioRule}` },
+    }),
+    "no coefficients": () => ({
+      mistake: [1, [1, molTo, 1, molFrom]], clue: "Check the coefficients in the equation.",
+      fix: { others: [[count[from], molTo, count[to], molFrom], upsideDown(bars[1])], hint: `${ratioRule} Each number stays with its chemical.`, because: `Yes! ${ratioRule}` },
+    }),
+    "upside down mass": () => zigzagFix(0, gFrom),
+    "upside down ratio": () => zigzagFix(1, molFrom),
+  };
+  return barProblem({
+    question: `How many g of ${to} can you make from ${show(given)} g of ${from}?`,
+    notes: [equation, `Pathway: ${[gFrom, molFrom, molTo, gTo].join(" → ")}`],
+    given, givenUnit: gFrom, bars, unit: gTo,
+    oks: [`The molar mass of ${from} is ${show(a)}, and the units zigzag.`, "The numbers match the coefficients, and the units zigzag.", `The molar mass of ${to} is ${show(b)}, and the units zigzag.`],
+    ...kinds[type](),
+  });
+}
+
+/* Limiting reactants: the two amounts are right. The mistake comes after them. */
+function limitingToFix(type) {
+  const { product, reactants } = pickLimiting();
+  const [less, more] = [...reactants].sort((a, b) => a.makes - b.makes);
+  const amount = (n) => `${show(n)} g of ${product}`;
+  const isLabels = type === "labels";
+  const right = `LR: ${less.name}, EX: ${more.name}`;
+  const compare = "The mistake comes after this. Compare the two amounts.";
+  return {
+    question: `${show(reactants[0].grams)} g of ${reactants[0].name} reacts with ${show(reactants[1].grams)} g of ${reactants[1].name}. Find the LR, the EX and the max amount of ${product}.`,
+    notes: [pickLimiting.equations[product]],
+    steps: [
+      ...reactants.map(({ name, makes }) => ({ name: `${name} makes`, text: amount(makes), ok: compare })),
+      { name: "LR and EX", text: isLabels ? `LR: ${more.name}, EX: ${less.name}` : right, after: isLabels ? right : undefined, ok: `${less.name} made less, so it is the LR.` },
+      { name: `Max amount of ${product}`, text: amount(isLabels ? less.makes : more.makes), after: isLabels ? undefined : amount(less.makes), ok: "This is the smaller amount." },
+    ],
+    wrong: isLabels ? 2 : 3,
+    clue: isLabels ? "The LR makes less. The EX makes extra." : "The max amount is the amount made by the LR.",
+    fix: isLabels ? {
+      ask: "Which of these made less?", right: less.name, others: [more.name],
+      hint: `Compare ${show(less.makes)} and ${show(more.makes)}. Which one is smaller?`,
+      because: `Yes! ${less.name} made less, so it is the LR. ${more.name} made extra, so it is the EX.`,
+    } : {
+      ask: "What is the amount made by the LR?", right: amount(less.makes), others: [amount(more.makes), amount(less.makes + more.makes)],
+      hint: `The LR is ${less.name}. How much ${product} did ${less.name} make?`,
+      because: `Yes! The LR made ${amount(less.makes)}. That is the max amount.`,
+    },
+    answers: isLabels
+      ? [`The LR is ${more.name}`, `The LR is ${less.name}`]
+      : [amount(more.makes), amount(less.makes)],
+  };
+}
+
+/* ---------- Chapter 10 ---------- */
+
+const METALS = { copper: 0.385, aluminum: 0.897, iron: 0.449, silver: 0.235, zinc: 0.388 };
+
+/* Find Q for a metal that warms up. type: "backward" or "final only" */
+function findEnergy(type) {
+  const metal = pickOne(Object.keys(METALS));
+  const [m, c] = [pickNumber(20, 60), METALS[metal]];
+  const start = pickNumber(18, 26);
+  const end = tidy(start + 5 * pickOne([10, 11, 12, 13, 14, 15]));
+  const change = tidy(end - start);
+  const isBackward = type === "backward";
+  const wrongChange = isBackward ? -change : end;
+  const line = (d) => `x = ${[m, c, d].map(show).join(" * ")}`;
+  const right = `${show(end)} − ${show(start)} = ${degrees(change)}`;
+  const backward = `${show(start)} − ${show(end)} = ${degrees(-change)}`;
+  return {
+    question: `How much energy is needed to warm up ${show(m)} g of ${metal} (specific heat capacity ${show(c)} J/g·°C) from ${degrees(start)} to ${degrees(end)}?`,
+    notes: ["Q = m * c * ΔT"],
+    steps: [
+      { name: "m", text: `${show(m)} g`, ok: "m is mass, and g is the unit for mass." },
+      { name: "c", text: `${show(c)} J/g·°C`, ok: "c has the longest unit." },
+      { name: "ΔT", text: isBackward ? backward : degrees(end), after: right },
+      { name: "Fill in", text: line(wrongChange), after: line(change) },
+    ],
+    wrong: 2, clue: "ΔT means the change in temperature.",
+    fix: {
+      ask: "What should ΔT be?", right, others: [isBackward ? `${show(end)} + ${show(start)} = ${degrees(tidy(end + start))}` : backward, degrees(start)],
+      hint: "ΔT is the end minus the beginning.", because: "Yes! ΔT is the end minus the beginning.",
+    },
+    answers: [wrongChange, change].map((d) => `x = ${show(multiply([m, c, d]))} J`),
+  };
+}
+
+/* Find m. type: "sign" (released energy without its negative) or "algebra" */
+function findMass(type) {
+  const metal = pickOne(Object.keys(METALS));
+  const c = METALS[metal];
+  const isSign = type === "sign";
+  const low = pickNumber(18, 26);
+  const size = 5 * pickOne([10, 11, 12, 13, 14, 15]);
+  const [start, end] = isSign ? [tidy(low + size), low] : [low, tidy(low + size)];
+  const change = tidy(end - start);
+  const energy = pickNumber(500, 950);
+  const Q = isSign ? -energy : energy;
+  const attached = tidy(c * change);
+  const mass = Q / attached;
+  const fill = (q) => `${show(q)} = x * ${show(c)} * ${show(change)}`;
+  const divide = (q) => `x = {${show(q)}/${show(attached)}}`;
+  const wrongLast = isSign ? divide(energy) : `x = ${show(energy)} * ${show(attached)}`;
+  return {
+    question: `What mass of ${metal} (specific heat capacity ${show(c)} J/g·°C) ${isSign ? "releases" : "absorbs"} ${show(energy)} J of energy when it ${isSign ? "cools" : "warms up"} from ${degrees(start)} to ${degrees(end)}?`,
+    notes: ["Q = m * c * ΔT"],
+    steps: [
+      { name: "Q", text: `${show(energy)} J`, after: isSign ? `${show(-energy)} J` : undefined, ok: "Absorbed means positive." },
+      { name: "ΔT", text: `${show(end)} − ${show(start)} = ${degrees(change)}`, ok: "It is the end minus the beginning." },
+      { name: "Fill in", text: fill(energy), after: isSign ? fill(Q) : undefined, ok: "Each number is in the right place." },
+      { name: "Solve for x", text: wrongLast, after: divide(Q) },
+    ],
+    wrong: isSign ? 0 : 3,
+    clue: isSign ? "Is energy released or absorbed?" : `The number attached to the x is ${show(attached)}.`,
+    fix: isSign ? {
+      ask: "What should Q be?", right: `${show(-energy)} J`, others: [`${show(energy)} J`, `${show(change)} J`],
+      hint: "The problem says releases. Released means negative.", because: "Yes! Released means negative.",
+    } : {
+      ask: `${show(energy)} = x * ${show(attached)}. How do we solve for x?`,
+      right: `Divide by ${show(attached)}`, others: [`Subtract ${show(attached)}`, `Divide by ${show(energy)}`],
+      hint: "Divide by the number attached to the x.", because: "Yes! Divide by the number attached to the x.",
+    },
+    answers: [`x = ${show(isSign ? -mass : energy * attached)} g`, `x = ${show(mass)} g`],
+  };
+}
+
+/* Grams to mol to energy. type: "sign", "moles" or "upside down" */
+function enthalpyToFix(type) {
+  const [chemical, moles, size, direction, verb] = {
+    sign: ["C₃H₈", 1, 2220, "released", "burns"], moles: ["Mg", 2, 1204, "released", "burns"], "upside down": ["CaCO₃", 1, 178, "absorbed", "breaks down"],
+  }[type];
+  const isReleased = direction === "released";
+  const amount = isReleased ? -size : size;
+  const rule = isReleased ? "Released means negative." : "Absorbed means positive.";
+  const mass = molarMass(chemical);
+  const given = pickNumber(20, 80);
+  const [g, mol] = [`g ${chemical}`, `mol ${chemical}`];
+  const bars = [[1, mol, mass, g], [amount, "kJ", moles, mol]];
+  const story = `The problem says ${moles} mol and ${show(size)} kJ ${direction}. ${rule}`;
+  const kinds = {
+    sign: {
+      mistake: [1, [size, "kJ", moles, mol]], clue: "Is energy released or absorbed?",
+      fix: { others: [[size, "kJ", moles, mol], [moles, mol, amount, "kJ"]], hint: `${rule} Check that the units zigzag too.`, because: `Yes! ${rule}` },
+    },
+    moles: {
+      mistake: [1, [amount, "kJ", 1, mol]], clue: `How many mol of ${chemical} are in the first sentence?`,
+      fix: { others: [[size, "kJ", moles, mol], [amount, "kJ", mass, mol]], hint: story, because: `Yes! The first sentence says ${moles} mol of ${chemical}.` },
+    },
+    "upside down": {
+      mistake: [0, [mass, g, 1, mol]], clue: "Check that the units zigzag from the top to the bottom.",
+      fix: { others: [[mass, mol, 1, g]], hint: `${g} is on the top before this. It goes on the bottom next. Molar mass goes with g.`, because: `Yes! ${g} zigzags from the top to the bottom.` },
+    },
+  };
+  return barProblem({
+    question: `When ${moles} mol of ${chemical} ${verb}, ${show(size)} kJ is ${direction}. How many kJ are ${direction} when ${show(given)} g of ${chemical} ${verb}?`,
+    notes: [`Pathway: ${g} → ${mol} → kJ`],
+    given, givenUnit: g, bars, unit: "kJ",
+    oks: [`The molar mass of ${chemical} is ${show(mass)}, and the units zigzag.`, `The problem says ${show(size)} kJ is ${direction}. ${rule}`],
+    ...kinds[type],
+  });
+}
+
+/* ---------- Chapter 14 ---------- */
+
+/* at: the line segment with the mistake. type: "constant", "change", "equation" or "count" */
+function heatingToFix(temps, at, type) {
+  const mass = pickNumber(25, 95);
+  const { segments, start, end, total } = prepareHeating({ mass, temps });
+  const target = segments.find(({ n }) => n === at);
+  const { from, to, isSlanted, constant, change } = target;
+  const all = segments.map(({ n }) => n);
+  const line = (slanted, numbers) => `${slanted ? "m * c * ΔT" : "m * ΔH"} = ${numbers.map(show).join(" * ")}`;
+  const takeAway = (a, b) => `${show(a)} − ${b < 0 ? `(${show(b)})` : show(b)} = ${degrees(tidy(a - b))}`;
+  let numbers = target.numbers;
+  let wrongSlanted = isSlanted;
+  let clue, fix;
+
+  if (type === "constant") {
+    const mixedUp = isSlanted ? (at === 3 ? 2.06 : 4.184) : at === 2 ? 2260 : 334;
+    numbers = isSlanted ? [mass, mixedUp, change] : [mass, mixedUp];
+    const choice = isSlanted ? heatChoice : enthalpyChoice;
+    clue = isSlanted ? "Check c. Pick it based on the state of matter." : "Check ΔH. Pick it based on the temperature.";
+    fix = {
+      ask: `What is ${isSlanted ? "c" : "ΔH"} for line segment ${at}?`, right: choice(at), others: (isSlanted ? SLANTED : [2, 4]).filter((n) => n !== at).map(choice),
+      hint: isSlanted ? `Find line segment ${at} on the graph. Is the water a solid, a liquid, or a gas?` : `Find line segment ${at} on the graph. What temperature is it?`,
+      because: isSlanted ? `Yes! The water is a ${SEGMENTS[at].state.toLowerCase()}.` : `Yes! Line segment ${at} is at ${SEGMENTS[at].at}°C.`,
+    };
+  } else if (type === "change") {
+    // The student used the whole trip, or forgot to subtract 100.
+    const whole = at === 5 ? [end, 0] : [end, start];
+    numbers = [mass, constant, tidy(whole[0] - whole[1])];
+    clue = "Check ΔT for each slanted line segment.";
+    fix = {
+      ask: `What is ΔT for line segment ${at}?`, right: takeAway(to, from), others: [takeAway(from, to), takeAway(...whole)],
+      hint: `Look only at line segment ${at}. It starts at ${degrees(from)} and ends at ${degrees(to)}.`,
+      because: `Yes! Line segment ${at} goes from ${degrees(from)} to ${degrees(to)}.`,
+    };
+  } else if (type === "equation") {
+    wrongSlanted = true;
+    numbers = [mass, 4.184, 100];
+    clue = "Look for the flat line segments on the graph.";
+    fix = {
+      ask: `Which equation goes with line segment ${at}?`, right: "Q = m * ΔH", others: ["Q = m * c * ΔT"],
+      hint: `Find line segment ${at} on the graph. Is it slanted or flat?`, because: `Yes! Line segment ${at} is flat, so use Q = m * ΔH.`,
+    };
+  } else {
+    const say = (list) => `${list.length}: line segments ${listed(list)}`;
+    clue = "Count the line segments on the graph again.";
+    fix = {
+      ask: "How many line segments do you need?", right: say(all), others: [say(all.filter((n) => n !== at)), say(all.slice(0, 2))],
+      hint: "Count the slanted ones and the flat ones.", because: `Yes! You need line segment ${at} too. It is flat, but it still uses energy.`,
+    };
+  }
+  const isCount = type === "count";
+  const wrongTotal = isCount ? total - target.q : total - target.q + multiply(numbers);
+  return {
+    question: `How much energy is needed to heat ${show(mass)} g of water from ${degrees(start)} to ${degrees(end)}?`,
+    temps,
+    steps: [
+      { name: "Line segments", text: listed(isCount ? all.filter((n) => n !== at) : all), after: isCount ? listed(all) : undefined, ok: "These are the line segments we need." },
+      ...segments.map((segment) => {
+        const text = line(segment.isSlanted, segment.numbers);
+        const isTarget = segment.n === at;
+        return {
+          name: segment.name, text: isTarget && !isCount ? line(wrongSlanted, numbers) : text, after: isTarget ? text : undefined, isNew: isTarget && isCount,
+          ok: segment.isSlanted ? "The equation, c and ΔT are right." : "The equation and ΔH are right.",
+        };
+      }),
+    ],
+    wrong: isCount ? 0 : all.indexOf(at) + 1, clue, fix,
+    answers: [wrongTotal, total].map((n) => `${show(cents(n))} J`),
+  };
+}
+
+const coldStart = () => -pickNumber(15, 45);
+const warmStart = () => pickNumber(25, 45);
+const warmEnd = () => pickNumber(55, 85);
+const hotEnd = () => pickNumber(125, 165);
+
+const MISTAKES = {
+  9: [
+    () => gramsToGrams("2 Mg + O₂ → 2 MgO", "Mg", "MgO", 20, 60, "first mass"),
+    () => gramsToGrams("4 Al + 3 O₂ → 2 Al₂O₃", "Al", "Al₂O₃", 20, 60, "last mass"),
+    () => gramsToGrams("N₂ + 3 H₂ → 2 NH₃", "H₂", "NH₃", 11, 19, "swapped coefficients"),
+    () => gramsToGrams("2 Na + Cl₂ → 2 NaCl", "Cl₂", "NaCl", 20, 60, "no coefficients"),
+    () => gramsToGrams("CH₄ + 2 O₂ → CO₂ + 2 H₂O", "CH₄", "H₂O", 20, 60, "upside down mass"),
+    () => gramsToGrams("2 H₂ + O₂ → 2 H₂O", "O₂", "H₂O", 20, 60, "upside down ratio"),
+    () => limitingToFix("labels"),
+    () => limitingToFix("max"),
+  ],
+  10: [
+    () => findEnergy("backward"), () => findEnergy("final only"), () => findMass("sign"), () => findMass("algebra"),
+    () => enthalpyToFix("sign"), () => enthalpyToFix("moles"), () => enthalpyToFix("upside down"),
+  ],
+  14: [
+    () => heatingToFix([coldStart(), warmEnd()], 2, "constant"),
+    () => heatingToFix([warmStart(), hotEnd()], 5, "constant"),
+    () => heatingToFix([coldStart(), warmEnd()], 1, "change"),
+    () => heatingToFix([warmStart(), hotEnd()], 5, "change"),
+    () => heatingToFix([warmStart(), hotEnd()], 4, "equation"),
+    () => heatingToFix([coldStart(), warmEnd()], 2, "count"),
+    () => heatingToFix([coldStart(), hotEnd()], 4, "constant"),
+  ],
+};

@@ -88,34 +88,20 @@ function startClimb() {
   const endOf = (n) => (n === climb.last ? climb.to : 1);
   const after = ({ n, step }) => ({ n, part: startOf(n) + (endOf(n) - startOf(n)) * (step / 3) });
 
-  function put(className, [x, y], text) {
-    const node = element("span", className, text);
-    node.style.left = `${x}%`;
-    node.style.top = `${y}%`;
-    return node;
-  }
-
   function drawPlot() {
     const { start, end, first, last, from, to } = climb;
-    const svg = svgNode("svg", { viewBox: "0 0 100 100", preserveAspectRatio: "none", "aria-hidden": "true" });
-    const line = (className, a, b) => svg.append(svgNode("line", { class: className, x1: a[0], y1: a[1], x2: b[0], y2: b[1] }));
-    [74, 30].forEach((y) => line("dotted", [0, y], [100, y]));
-    for (let n = 1; n <= 5; n++) line("curve", POINTS[n - 1], POINTS[n]);
-    const nodes = [svg];
+    const { nodes, line } = heatingCurve();
     for (let n = 1; n <= 5; n++) {
-      line("climbed", [0, 0], [0, 0]);
-      svg.lastChild.id = `climbed-${n}`;
-      svg.lastChild.style.visibility = "hidden";
-      nodes.push(put("circle", between(POINTS[n - 1], POINTS[n], 0.5), String(n)));
+      const climbed = line("climbed", [0, 0], [0, 0]);
+      climbed.id = `climbed-${n}`;
+      climbed.style.visibility = "hidden";
     }
     const beginning = spot({ n: first, part: from });
     const finish = spot({ n: last, part: to });
-    nodes.push(
-      put("tag temperature", [0, 74], "0°C"), put("tag temperature", [0, 30], "100°C"),
-      put("tag temperature", [0, beginning[1]], degrees(start)), put("tag temperature", [0, finish[1]], degrees(end)),
-      put("flag", finish, "🚩"), climber,
+    plot.replaceChildren(
+      ...nodes, plotNode("tag temperature", [0, beginning[1]], degrees(start)), plotNode("tag temperature", [0, finish[1]], degrees(end)),
+      plotNode("flag", finish, "🚩"), climber,
     );
-    plot.replaceChildren(...nodes);
     place(height);
   }
 
@@ -171,13 +157,7 @@ function startClimb() {
     $("ask").textContent = question.ask;
     $("tip").textContent = question.tip || "";
     $("tip").hidden = !question.tip;
-    $("answers").className = question.look || "";
-    $("answers").replaceChildren(...question.options.map((option) => {
-      const button = element("button", "choice", option);
-      button.type = "button";
-      button.addEventListener("click", () => answer(button, option));
-      return button;
-    }));
+    drawChoices(question.options, (option, button) => answer(button, option), question.look);
   }
 
   /* On a phone, bring the whole graph back so students can watch the climb. */
