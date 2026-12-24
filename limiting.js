@@ -4,93 +4,51 @@
   The rows run through guided.js (every small question) or independent.js (fill in the bars).
 */
 
-/* Atomic number and mass for each element in the problems, from the periodic table. */
-const ELEMENTS = {
-  H: [1, 1.01], C: [6, 12.01], N: [7, 14.01], O: [8, 16], Na: [11, 22.99],
-  Mg: [12, 24.31], Al: [13, 26.98], Cl: [17, 35.45], Fe: [26, 55.85],
-};
-
-const round = (n) => Number(n.toFixed(2));
-
-/* "Al₂O₃" becomes [["Al", 2], ["O", 3]]. */
-function atoms(chemical) {
-  return [...chemical.matchAll(/([A-Z][a-z]?)([₀-₉]*)/g)].map(([, element, small]) => [
-    element, Number([...small].map((d) => "₀₁₂₃₄₅₆₇₈₉".indexOf(d)).join("")) || 1,
-  ]);
-}
-
-const molarMass = (chemical) => round(atoms(chemical).reduce((sum, [e, count]) => sum + count * ELEMENTS[e][1], 0));
-
-/* "2 Mg + O₂ → 2 MgO" becomes { Mg: 2, "O₂": 1, MgO: 2 }. */
-function coefficients(equation) {
-  return Object.fromEntries(equation.split(/ [+→] /).map((part) => {
-    const words = part.split(" ");
-    return words.length === 2 ? [words[1], Number(words[0])] : [words[0], 1];
-  }));
-}
-
-/* Common mistakes when adding up a molar mass, with a hint for each. */
-function massMistakes(chemical, coefficient) {
-  const add = (each) => round(atoms(chemical).reduce((sum, part) => sum + each(part), 0));
-  const mass = molarMass(chemical);
-  const found = new Map();
-  const mistake = (number, hint) => { if (number !== mass && !found.has(number)) found.set(number, hint); };
-  mistake(add(([e]) => ELEMENTS[e][1]), `Look at the small numbers in ${chemical}. Did you count every atom?`);
-  if (coefficient > 1) mistake(round(coefficient * mass), "The big number in front does not change the molar mass.");
-  mistake(add(([e, count]) => count * ELEMENTS[e][0]), "Did you use the atomic number? Use the mass. It has decimals.");
-  mistake(round(2 * mass), `That is too big. Count the atoms in ${chemical} again.`);
-  return new Map([...found].slice(0, 3));
-}
-
-function massQuestion(chemical, coefficient) {
-  const mass = molarMass(chemical);
-  const mistakes = massMistakes(chemical, coefficient);
-  const hints = Object.fromEntries([...mistakes].map(([number, hint]) => [show(number), hint]));
-  const parts = atoms(chemical).map(([e, count]) => (count > 1 ? `${count} × ` : "") + ELEMENTS[e][1].toFixed(2));
-  const isOneAtom = parts.length === 1 && !parts[0].includes("×");
-  return {
-    title: "Fill in the molar masses",
-    ask: `What is the molar mass of ${chemical}?`,
-    tip: "Use your periodic table. Round each mass to 2 decimal places.",
-    slot: `mass-${chemical}`,
-    right: show(mass),
-    options: choices(show(mass), Object.keys(hints)),
-    hint: (choice) => hints[choice],
-    strongHint: isOneAtom ? `Find ${chemical} on the periodic table. The mass is ${parts[0]}.` : `Add it up: ${parts.join(" + ")}.`,
-    because: `The molar mass of ${chemical} is ${show(mass)} g.`,
-    done: () => { view.masses.add(chemical); },
-  };
-}
-
-/* One reactant's grams to grams, in the same format as the other Chapter 9 problems. */
+/*
+  One reactant's grams to grams, in the same format as the other Chapter 9 problems.
+  Chapter 15 reactants also have a molarity: they start with liters instead of grams.
+*/
 function calculation({ equation, reactants, product }, i) {
-  const [reactant, given] = reactants[i];
-  const [other, otherGiven] = reactants[1 - i];
+  const [reactant, given, molarity] = reactants[i];
+  const [other, otherGiven, otherMolarity] = reactants[1 - i];
+  const unit = molarity ? "L" : "g";
   const count = coefficients(equation);
   return {
     given,
     reactant,
-    path: [["g", reactant], ["mol", reactant], ["mol", product], ["g", product]],
+    path: [[unit, reactant], ["mol", reactant], ["mol", product], ["g", product]],
     bars: [
-      { use: "mass", top: 1, bottom: molarMass(reactant) },
+      molarity
+        ? { use: "molarity", top: molarity, bottom: 1, big: "top" }
+        : { use: "mass", top: 1, bottom: molarMass(reactant) },
       { use: "ratio", top: count[product], bottom: count[reactant] },
       { use: "mass", top: molarMass(product), bottom: 1 },
     ],
     molarMasses: Object.fromEntries(Object.keys(count).map((chemical) => [chemical, molarMass(chemical)])),
     givenQuestion: {
       ask: `Look at ${reactant} in the table. What is the given for ${reactant}?`,
-      options: choices(`${show(given)} g ${reactant}`, [
-        `${show(otherGiven)} g ${other}`, `${show(given)} mol ${reactant}`, `${show(given)} g ${product}`,
+      options: choices(`${show(given)} ${unit} ${reactant}`, [
+        `${show(otherGiven)} ${unit} ${other}`,
+        molarity ? `${show(molarity)} ${unit} ${reactant}` : `${show(given)} mol ${reactant}`,
+        `${show(given)} ${unit} ${product}`,
       ]),
-      hint: () => `Find ${reactant} in the question. What number goes with it?`,
-      because: `${show(given)} g goes with ${reactant}.`,
+      hint: (choice) => (molarity && choice.startsWith(show(molarity))
+        ? `${show(molarity)} M is the molarity. That is a conversion factor. How many liters are there?`
+        : `Find ${reactant} in the question. What number goes with it?`),
+      because: `${show(given)} ${unit} goes with ${reactant}.`,
     },
+    ...(molarity && {
+      numberNames: ["Molar mass", "Molarity", "Coefficients"],
+      unitBank: [reactant, product].flatMap((chemical) => ["L", "mol", "g"].map((u) => `${u} ${chemical}`)),
+      numberBank: [2, 3, 4, molarity, otherMolarity, molarMass(reactant), molarMass(product)],
+    }),
   };
 }
 
 for (const each of PROBLEMS) {
-  const [[a, gramsA], [b, gramsB]] = each.reactants;
-  each.question = `How many g of ${each.product} can you make from ${show(gramsA)} g of ${a} and ${show(gramsB)} g of ${b}?`;
+  const [a, b] = each.reactants.map(([chemical, given, molarity]) => (
+    molarity ? `${show(given)} L of ${show(molarity)} M ${chemical}` : `${show(given)} g of ${chemical}`));
+  each.question = `How many g of ${each.product} can you make from ${a} and ${b}?`;
   each.calculations = [calculation(each, 0), calculation(each, 1)];
   const [first, second] = each.calculations;
   [each.limiting, each.excess] = solve(first) < solve(second) ? [first, second] : [second, first];
@@ -98,7 +56,8 @@ for (const each of PROBLEMS) {
 
 const amount = (calc) => `${show(solve(calc))} ${label(calc.path.at(-1))}`;
 const givenAmount = (calc) => `${show(calc.given)} ${label(calc.path[0])}`;
-const massChemicals = ({ reactants, product }) => [...reactants.map(([chemical]) => chemical), product];
+const massChemicals = ({ reactants, product }) => [
+  ...reactants.filter(([, , molarity]) => !molarity).map(([chemical]) => chemical), product];
 const allMassQuestions = (whole) => {
   const count = coefficients(whole.equation);
   return massChemicals(whole).map((chemical) => massQuestion(chemical, count[chemical]));
@@ -197,7 +156,8 @@ function drawLimiting(units, more, slot) {
 function drawTable() {
   const sides = whole.equation.split(" ");
   const chemicals = Object.keys(coefficients(whole.equation));
-  const grams = Object.fromEntries(whole.reactants);
+  const givens = Object.fromEntries(whole.calculations.map((calc) => [calc.reactant, `${show(calc.given)} ${calc.path[0][0]}`]));
+  const molarities = Object.fromEntries(whole.reactants.filter((each) => each[2]).map(([chemical, , molarity]) => [chemical, `${show(molarity)} M`]));
   const table = element("table");
   const head = element("tr");
   head.append(element("td", "sign", ""));
@@ -224,7 +184,7 @@ function drawTable() {
   };
   const amountOf = (chemical) => {
     if (chemical === whole.product) return "? g";
-    return grams[chemical] ? `${show(grams[chemical])} g` : "";
+    return givens[chemical] || "";
   };
   const massOf = (chemical) => {
     if (!massChemicals(whole).includes(chemical)) return "";
@@ -234,7 +194,9 @@ function drawTable() {
   const top = element("thead");
   const body = element("tbody");
   top.append(head);
-  body.append(row("Amount", amountOf), row("Molar mass", massOf));
+  body.append(row("Amount", amountOf));
+  if (Object.keys(molarities).length) body.append(row("Molarity", (chemical) => molarities[chemical] || ""));
+  body.append(row("Molar mass", massOf));
   table.append(top, body);
   $("table").replaceChildren(table);
 }
@@ -439,7 +401,7 @@ function drawMassTask(onDone) {
   $("finish").hidden = true;
   $("task").hidden = false;
   $("step").textContent = "Part 1 of 5: Molar masses";
-  $("ask").textContent = "Fill in the molar masses in the table.";
+  $("ask").textContent = `Fill in the molar mass${massChemicals(whole).length > 1 ? "es" : ""} in the table.`;
   $("tip").textContent = "Use your periodic table. Round each mass to 2 decimal places.";
   $("tip").hidden = false;
   view.isTyping = true;

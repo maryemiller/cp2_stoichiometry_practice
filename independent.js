@@ -153,13 +153,13 @@ function allSpots() {
   bars.forEach((bar, index) => {
     const n = index + 1;
     const numberHelp = (place) => (bar.use !== "factor" && question(`${n}-${place}-number`)
-      ? [`${n}-${place}-number`] : [`${n}-which`, question(`${n}-where`) ? `${n}-where` : `${n}-${place}-number`]);
+      ? [`${n}-${place}-number`] : [`${n}-which`, `${n}-mass`, `${n}-count`, question(`${n}-where`) ? `${n}-where` : `${n}-${place}-number`].filter(question));
     list.push(
       { id: `${n}-bottom-unit`, right: label(path[index]), help: [`${n}-bottom-unit`] },
       { id: `${n}-top-unit`, right: label(path[n]), help: [`${n}-top-unit`] },
     );
     // Ask about molar mass or Avogadro's number before asking about the 1.
-    const places = bar.top > bar.bottom ? ["top", "bottom"] : ["bottom", "top"];
+    const places = bigPlace(bar) === "top" ? ["top", "bottom"] : ["bottom", "top"];
     places.forEach((place) => list.push({
       id: `${n}-${place}-number`, right: show(bar[place]), help: numberHelp(place),
     }));

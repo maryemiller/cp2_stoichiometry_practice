@@ -111,6 +111,9 @@ function buildQuestions(problem) {
     } else if (next[0] === "mol") {
       hint = `Find ${here[0]} on your map. What is it next to?`;
       strongHint = `${here[0]} is next to mol on the map. Keep the same chemical, ${here[1]}.`;
+    } else if (i < path.length - 1) {
+      hint = `Find ${here[0]} on your map. Which way is ${last[0]}?`;
+      strongHint = `${next[0]} is next to ${here[0]} on the map. Keep the same chemical, ${here[1]}.`;
     } else {
       hint = "You have the right chemical. What unit is in the unknown?";
       strongHint = `The unknown is ${next[0]} of ${next[1]}.`;
@@ -209,7 +212,7 @@ function buildQuestions(problem) {
       ? { step: 6, title: "Match numbers to the units" }
       : { step: 7, title: "Do it again for the next fraction bar" };
     const ask = { ratio: ratioQuestions, factor: factorQuestions }[bar.use] || bigNumberQuestions;
-    const talk = ask(bar, index + 1, path);
+    const talk = ask(bar, index + 1, path, problem);
     questions.push(...talk.map((question) => ({ ...heading, ...question })));
   });
 
@@ -261,40 +264,67 @@ function buildQuestions(problem) {
   return questions;
 }
 
-const WORDS = { g: "grams", mol: "moles", mc: "molecules" };
+const WORDS = { g: "grams", mol: "moles", mc: "molecules", atoms: "atoms", L: "liters" };
+const named = (unit) => (WORDS[unit] === unit ? unit : `${WORDS[unit]} (${unit})`);
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
 const NUMBER_NAMES = ["Molar mass", "Avogadro's number", "Coefficients"];
 
-/* Molar mass and Avogadro's number: which number, where does it go, why, then the 1. */
-function bigNumberQuestions(bar, n, path) {
-  const place = bar.top > bar.bottom ? "top" : "bottom";
+/* The number that is not 1 in a fraction bar: its name, what it tells us, and what the 1 means. */
+const BIG_NUMBERS = {
+  mass: (big, chemical) => ({
+    name: "molar mass", the: "the molar mass", sum: "Grams and moles means molar mass.",
+    fact: `The molar mass of ${chemical} is ${big} g.`, one: `${big} g is the mass of 1 mol of ${chemical}.`,
+  }),
+  avogadro: (big) => ({
+    name: "Avogadro's number", the: "Avogadro's number", sum: "Molecules and moles means Avogadro's number.",
+    fact: `Avogadro's number is ${big}.`, one: `${big} mc is the same as 1 mol.`,
+  }),
+  atoms: (big, chemical) => ({
+    name: "atoms in 1 molecule", the: `the ${big}`, sum: "Atoms and molecules means count the atoms in 1 molecule.",
+    rule: "The number of atoms always goes with atoms.",
+    fact: `1 mc of ${chemical} has ${big} atoms.`, one: `${big} atoms are in 1 mc of ${chemical}.`,
+  }),
+  volume: (big) => ({
+    name: "molar volume", the: "the molar volume", sum: "Liters and moles means molar volume.",
+    fact: `At STP, the molar volume is ${big} L.`, one: `At STP, ${big} L is the same as 1 mol.`,
+  }),
+  molarity: (big, chemical) => ({
+    name: "molarity", the: "the molarity", sum: "Moles and liters means molarity.",
+    fact: `${big} M ${chemical} means ${big} mol in 1 L.`, one: `${big} M means ${big} mol in 1 L.`,
+  }),
+};
+
+/* bar.big says where the number that is not 1 goes. Molarity can be smaller than 1. */
+const bigPlace = (bar) => bar.big || (bar.top > bar.bottom ? "top" : "bottom");
+
+/* Molar mass, Avogadro's number and others like them: which number, where does it go, why, then the 1. */
+function bigNumberQuestions(bar, n, path, calc) {
+  const place = bigPlace(bar);
   const otherPlace = place === "top" ? "bottom" : "top";
   const [unit, chemical] = path[place === "top" ? n : n - 1];
-  const other = path[place === "top" ? n - 1 : n];
+  const [other] = path[place === "top" ? n - 1 : n];
   const big = show(bar[place]);
-  const isMass = bar.use === "mass";
-  const name = isMass ? "molar mass" : "Avogadro's number";
-  const the = isMass ? "the molar mass" : name;
-  const rule = `${isMass ? "Molar mass" : name} always goes with ${WORDS[unit]}.`;
-  const fact = isMass ? `The molar mass of ${chemical} is ${big} g.` : `Avogadro's number is ${big}.`;
+  const { name, the, sum, fact, one, rule = `${capital(name)} always goes with ${WORDS[unit]}.` } = BIG_NUMBERS[bar.use](big, chemical);
+  const [firstUnit, secondUnit] = unit === "mol" ? [other, unit] : [unit, other];
   return [{
-    ask: `This fraction bar has ${WORDS[unit]} (${unit}) and moles (mol). What number do we need?`,
+    ask: `This fraction bar has ${named(firstUnit)} and ${named(secondUnit)}. What number do we need?`,
     key: `${n}-which`, slot: `${n}-bar`,
-    right: isMass ? NUMBER_NAMES[0] : NUMBER_NAMES[1],
-    options: problem.numberNames || NUMBER_NAMES,
+    right: capital(name),
+    options: calc.numberNames || NUMBER_NAMES,
     hint: (choice) => choice === "Coefficients"
       ? "We use coefficients when both units are moles. Look at the units in the yellow fraction bar."
-      : `Find ${unit} and mol on your map. What is in the box between them?`,
-    strongHint: `${WORDS[unit][0].toUpperCase()}${WORDS[unit].slice(1)} and moles means ${name}.`,
-    because: fact,
+      : `Find ${firstUnit} and ${secondUnit} on your map. What is in the box between them?`,
+    strongHint: sum,
+    because: bar.extra?.length ? sum : fact,
     done: () => {},
-  }, {
+  }, ...(bar.extra || []), {
     ask: `Where does ${the} go?`,
     tip: fact,
     key: `${n}-where`, slot: `${n}-bar`,
     right: `On the ${place}`,
     options: ["On the top", "On the bottom"],
     hint: () => `${rule} Find the ${WORDS[unit]} in the yellow fraction bar.`,
-    strongHint: `${WORDS[unit][0].toUpperCase()}${WORDS[unit].slice(1)} (${unit}) is on the ${place}.`,
+    strongHint: `${capital(named(unit))} is on the ${place}.`,
     because: `${big} goes on the ${place}.`,
     done: (s) => { s.numbers[`${n}-${place}`] = true; },
   }, {
@@ -303,31 +333,29 @@ function bigNumberQuestions(bar, n, path) {
     right: `It always goes with ${WORDS[unit]}`,
     options: shuffle([
       `It always goes with ${WORDS[unit]}`,
-      "It always goes with moles",
-      `Big numbers always go on the ${place}`,
+      `It always goes with ${WORDS[other]}`,
+      `${bar.use === "molarity" ? "Decimals" : "Big numbers"} always go on the ${place}`,
     ]),
     hint: () => `Look at the yellow box. What unit is next to ${big}?`,
     strongHint: `${big} is next to ${unit}. That means ${WORDS[unit]}.`,
     because: rule,
     done: () => {},
   }, {
-    ask: "What number goes with moles (mol)?",
+    ask: `What number goes with ${named(other)}?`,
     key: `${n}-${otherPlace}-number`, slot: `${n}-${otherPlace}`,
     right: "1",
-    options: choices("1", [big, "2", "10"]),
+    options: choices("1", [big, "2", "10", "3"]),
     hint: (choice) => choice === big
       ? `We already used ${big}. It goes with ${WORDS[unit]}.`
-      : `${isMass ? "Molar mass" : name} tells us about how many moles?`,
-    strongHint: isMass
-      ? `${big} g is the mass of 1 mol of ${other[1]}.`
-      : `${big} mc is the same as 1 mol.`,
-    because: "In this fraction bar, moles gets a 1.",
+      : `${capital(the)} tells us about how many ${WORDS[other]}?`,
+    strongHint: one,
+    because: `In this fraction bar, ${WORDS[other]} gets a 1.`,
     done: (s) => { s.numbers[`${n}-${otherPlace}`] = true; },
   }];
 }
 
 /* Moles to moles: which number, where to find it, then one coefficient for each chemical. */
-function ratioQuestions(bar, n, path) {
+function ratioQuestions(bar, n, path, calc) {
   const inEquation = "In the balanced equation";
   const coefficient = (place) => {
     const [, chemical] = path[place === "top" ? n : n - 1];
@@ -350,7 +378,7 @@ function ratioQuestions(bar, n, path) {
     ask: "This fraction bar has moles (mol) and moles (mol). What numbers do we need?",
     slot: `${n}-bar`,
     right: NUMBER_NAMES[2],
-    options: NUMBER_NAMES,
+    options: calc.numberNames || NUMBER_NAMES,
     hint: () => "Look at the yellow fraction bar. It has 2 different chemicals. What do we use to switch chemicals?",
     strongHint: "Moles and moles means coefficients.",
     because: "Moles and moles means coefficients.",
@@ -408,7 +436,8 @@ function mathSteps(problem) {
 
 /* What to type into the calculator, such as "6 × 2 ÷ 3". */
 function mathLine(steps) {
-  return show(problem.given) + steps.map((part) => ` ${part.times ? "×" : "÷"} ${show(part.number)}`).join("");
+  const type = (n) => (problem.useE ? show(n).replace(/ × 10(.*)/, () => `E${parts(n).power}`) : show(n));
+  return type(problem.given) + steps.map((part) => ` ${part.times ? "×" : "÷"} ${type(part.number)}`).join("");
 }
 
 function solve(problem, flipped = -1) {
@@ -449,7 +478,8 @@ function beginProblem(index) {
   problem = PROBLEMS[index];
   history.replaceState(null, "", `#${index + 1}`);
   $("level").textContent = `Problem ${index + 1} of ${PROBLEMS.length}: ${problem.level}`;
-  $("question").textContent = problem.question;
+  // Keep each number on the same line as its unit.
+  $("question").textContent = problem.question.replace(/ × /g, "\u00a0×\u00a0").replace(/([\d⁰-⁹]) (?=[A-Za-z])/g, "$1\u00a0");
   $("equation").textContent = problem.equation || "";
   $("equation").hidden = !problem.equation;
 }
@@ -477,12 +507,12 @@ function drawWork(units, more, active) {
     drawPage(units, more, active);
     return;
   }
-  drawPathway(units, more);
+  drawPathway(units, more, active);
   drawBars($("work"), problem, state, active);
 }
 
 /* Shows the units so far, with a "?" when there are more to find. */
-function drawPathway(units, more) {
+function drawPathway(units, more, active) {
   const { path, given } = problem;
   $("given").textContent = state.given ? `${show(given)} ${label(path[0])}` : "?";
   $("unknown").textContent = state.unknown ? label(path[path.length - 1]) : "?";
@@ -492,6 +522,7 @@ function drawPathway(units, more) {
     $("factor-row").hidden = !state.factor;
     $("factor").textContent = state.factor || "";
   }
+  if (problem.hasMassTable) drawMassTable(active);
 }
 
 function pathBoxes(units, more) {
@@ -535,10 +566,17 @@ function drawBars(work, calc, state, active) {
     if (state.finished) answer.append(element("span", `unit color-${path.length - 1}`, label(path[path.length - 1])));
     find(".answer-row").replaceChildren(element("span", "sign", "="), answer);
   }
+
+  // On a computer, shrink long rows a little so every fraction bar shows. Phones slide sideways.
+  const box = find(".bars-scroll");
+  const inner = find(".bars-inner");
+  inner.style.fontSize = "";
+  if (box.clientWidth > 500) {
+    for (let size = 95; size >= 65 && box.scrollWidth > box.clientWidth; size -= 5) inner.style.fontSize = `${size}%`;
+  }
   drawZigzag(work, calc);
 
   const target = find(".bars .active");
-  const box = find(".bars-scroll");
   if (target && box.scrollWidth > box.clientWidth) {
     const offset = target.getBoundingClientRect().left - box.getBoundingClientRect().left;
     box.scrollLeft += offset - box.clientWidth / 2 + target.offsetWidth / 2;
