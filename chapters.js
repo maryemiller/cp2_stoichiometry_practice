@@ -151,7 +151,7 @@ const SITE_CHAPTERS = [
     page: "ch14.html", number: "Chapter 14", name: "Intermolecular Forces, Solids, and Heating Curves",
     words: "imf phase changes",
     vocab: "chapter-14-flashcards.html",
-    vocabWords: "intermolecular forces, London dispersion forces, dipole-dipole attraction, hydrogen bonding, crystalline solid, ionic solid, molecular solid, atomic solid, electron sea model, alloy, interstitial alloy, substitutional alloy, condensation, vaporization (evaporation), heating/cooling curve, molar heat of fusion, molar heat of vaporization, vapor pressure, normal boiling point, normal freezing point",
+    vocabWords: "intermolecular forces, London dispersion forces, dipole-dipole attraction, hydrogen bonding, crystalline solid, ionic solid, molecular solid, atomic solid, metallic solid, covalent network solid, electron sea model, alloy, interstitial alloy, substitutional alloy, condensation, vaporization (evaporation), heating/cooling curve, molar heat of fusion, molar heat of vaporization, vapor pressure, normal boiling point, normal freezing point",
     topics: [
       ["Intermolecular Forces", "chapter-14-forces", "imf hydrogen bonding dipole london dispersion"],
       ["Types of Solids", "chapter-14-solids", "ionic molecular metallic network"],
@@ -171,7 +171,7 @@ const SITE_CHAPTERS = [
     page: "ch15.html", number: "Chapter 15", name: "Solutions",
     words: "solute solvent dissolve",
     vocab: "chapter-15-flashcards.html",
-    vocabWords: "solution, solute, solvent, aqueous solution, concentrated solution, dilute, saturated, unsaturated solution, molarity (M), normality (N), mass percent, dilution, neutralization reaction",
+    vocabWords: "solution, solute, solvent, aqueous solution, concentrated solution, dilute, saturated, unsaturated solution, molarity (M), molality (m), normality (N), mass percent, dilution, neutralization reaction",
     topics: [
       ["Concentration: Mass Percent, Molarity, and Molality", "chapter-15-concentration", "solute solvent moles liters"],
       ["Dilution", "chapter-15-dilution", "m1v1 = m2v2 molarity volume"],

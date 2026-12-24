@@ -125,11 +125,15 @@ const VOCAB = {
       ["dipole-dipole attraction", "Polar molecules line up with the positive end of one near the negative end of another", ["DDI", "dipole-dipole interaction", "dipole-dipole", "dipole-dipole forces"]],
       ["hydrogen bonding", "A very strong force between polar molecules that have H bonded to O, N, or F", ["hydrogen bond", "H bonding"]],
     ],
-    "Solids and Alloys": [
+    "Types of Solids": [
       ["crystalline solid", "A solid with its particles in a regular pattern", ["crystal"]],
       ["ionic solid", "A solid made of cations and anions. It conducts electricity when it is dissolved in water"],
       ["molecular solid", "A solid made of small molecules"],
       ["atomic solid", "A solid with atoms at the lattice points (the spots in its pattern)"],
+      ["metallic solid", "A solid made of 1 element that is a metal", ["metallic"]],
+      ["covalent network solid", "A solid made of 1 element that is a nonmetal", ["covalent network", "network solid"]],
+    ],
+    "Metals and Alloys": [
       ["electron sea model", "A model of metals where the valence electrons are shared and move around freely", ["electron sea", "sea of electrons"]],
       ["alloy", "A substance with a mixture of elements that has the properties of a metal"],
       ["interstitial alloy", "Small atoms fill some of the holes between the metal atoms", ["interstitial"]],
@@ -161,6 +165,7 @@ const VOCAB = {
     ],
     "Concentration and Reactions": [
       ["molarity (M)", "Moles of solute per liter of solution"],
+      ["molality (m)", "Moles of solute per kilogram of solvent"],
       ["normality (N)", "Equivalents of solute per liter of solution"],
       ["mass percent", "The percent of the total mass that comes from one part of a mixture or compound", ["percent by mass", "percent mass"]],
       ["dilution", "Adding solvent to lower the concentration of a solution"],
