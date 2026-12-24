@@ -1,43 +1,67 @@
-@font-face {
-  font-family: "Fredoka";
-  src: url("fonts/fredoka-latin-wght-normal.woff2") format("woff2");
-  font-weight: 300 700;
-  font-display: swap;
-}
-
 :root {
+  --navy: #0b3270;
+  --gold: #f7c455;
   --ink: #1c2230;
-  --line: #d5dae3;
 }
 
 * { box-sizing: border-box; }
 
 body {
+  position: relative;
+  min-height: 100vh;
   margin: 0;
-  background: #fff;
+  background: linear-gradient(90deg, #1a4079, #062c68) var(--navy);
   color: var(--ink);
   font: 1.0625rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
-h1, h2, h3 { font-family: "Fredoka", "Trebuchet MS", sans-serif; }
-h1, h2, h3 { margin: 0; line-height: 1.2; font-weight: 600; text-wrap: balance; }
-
-.welcome {
-  padding: clamp(2rem, 5vw, 3.5rem) 1.25rem;
-  background: #0b5c9e;
-  color: #fff;
-  text-align: center;
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-h1 { max-width: 22em; margin: 0 auto; font-size: clamp(1.75rem, 4vw, 2.75rem); }
 
-main { max-width: 84rem; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
-h2 { margin-bottom: 1.5rem; font-size: 1.875rem; text-align: center; }
-h3 { font-size: 1.5rem; }
+/* Titles are word shapes made by tools/lettering.py; font-size sets their size. */
+h1, h2, h3 { margin: 0; line-height: 1; }
+.lettering { display: flex; flex-wrap: wrap; gap: 0 .28em; }
+.lettering svg { height: 1.25em; max-width: 100%; fill: currentColor; }
+h1 .lettering, h2 .lettering { justify-content: center; }
+.gold { color: var(--gold); }
 
-.panel { max-width: 48rem; margin: 0 auto; padding: 1.5rem; border: 1px solid var(--line); border-radius: .75rem; }
+.welcome, main { position: relative; z-index: 1; max-width: 50rem; margin: 0 auto; padding: 0 1.25rem; }
+.welcome { color: #fff; }
+h1 { font-size: clamp(2rem, 7vw, 3rem); }
+
+main { padding-top: 2rem; padding-bottom: 1.5rem; }
+h2 { margin-bottom: 1rem; color: #fff; font-size: clamp(1.625rem, 5vw, 2.25rem); }
+h3 { color: var(--navy); font-size: 2rem; }
+
+.panel { padding: 1.5rem; border-radius: .75rem; background: #fff; }
 .lead { margin: .25rem 0 1rem; font-weight: 600; }
 
 .steps { margin: 0; padding-left: 1.75rem; }
 .steps li { padding-left: .375rem; }
 .steps li + li { margin-top: .75rem; }
-.steps li::marker { color: #0b5c9e; font-weight: 700; }
+.steps li::marker { color: var(--navy); font-weight: 700; }
+
+/* Small screens: art sits above the welcome and below the steps. */
+.art { display: flex; justify-content: space-between; align-items: flex-end; max-width: 50rem; margin: 0 auto; padding: 1rem 1.25rem; }
+.art img { display: block; }
+.art-top img { height: 8rem; }
+.art-bottom img { width: 9rem; }
+.art-bottom .right img:first-child { display: none; }
+
+/* Wide screens: art moves to the side margins. */
+@media (min-width: 80rem) {
+  .welcome { padding-top: 3rem; }
+  main { padding-bottom: 3rem; }
+  .art { position: absolute; left: 0; right: 0; max-width: none; padding: 2rem; }
+  .art-top { top: 0; align-items: flex-start; }
+  .art-bottom { bottom: 0; }
+  .art-top img { width: 13rem; height: auto; }
+  .art-bottom img { width: 14rem; }
+  .art-bottom .right img:first-child { display: block; width: 11rem; margin: 0 auto 1.5rem; }
+}
