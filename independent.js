@@ -26,7 +26,7 @@ function goTo(next) {
   misses = 0;
   if (stage === "answer") {
     state.drawn = true;
-    questions.filter((q) => q.step >= 3 && q.step <= 6).forEach((q) => q.done(state));
+    questions.filter((q) => q.step >= 4 && q.step <= 7).forEach((q) => q.done(state));
   }
   if (stage === "done") {
     state.answered = true;

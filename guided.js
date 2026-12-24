@@ -1,4 +1,4 @@
-/* Guided practice: one small question at a time, following the 8 steps on the home page. */
+/* Guided practice: one small question at a time, following the 9 steps on the home page. */
 
 let questions;
 let position; // the question on the screen
@@ -35,7 +35,7 @@ function drawAll() {
 }
 
 function drawMath() {
-  const started = !state.finished && questions[position].step === 7;
+  const started = !state.finished && questions[position].step === 8;
   $("math").hidden = !started;
   if (!started) return;
   const steps = mathSteps(problem);
@@ -46,7 +46,7 @@ function drawMath() {
 function drawQuestion() {
   const question = questions[position];
   const lookingBack = position < furthest;
-  $("step").textContent = `Step ${question.step} of 8: ${question.title}`;
+  $("step").textContent = `Step ${question.step} of 9: ${question.title}`;
   $("progress").value = question.step;
   $("ask").textContent = question.ask;
   $("tip").textContent = question.tip || "";

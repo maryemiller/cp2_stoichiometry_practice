@@ -58,10 +58,10 @@ function buildQuestions(problem) {
     choices(label(right), [...close.map(label), ...shuffle(everyUnit).map(label)]);
   const questions = [];
 
-  // Step 1: known, unknown, pathway
+  // Steps 1 and 2: given and unknown, then the pathway
   const givenText = (unit) => `${show(given)} ${label(unit)}`;
   questions.push({
-    step: 1, title: "Find the pathway",
+    step: 1, title: "Identify the given and the unknown",
     ask: "What is the given?",
     right: givenText(first),
     options: choices(givenText(first), [givenText(last), ...shuffle(everyUnit).map(givenText)]),
@@ -70,7 +70,7 @@ function buildQuestions(problem) {
     because: "The given is the number in the question.",
     done: (s) => { s.given = true; s.reached = 1; },
   }, {
-    step: 1, title: "Find the pathway",
+    step: 1, title: "Identify the given and the unknown",
     ask: "What is the unknown?",
     right: label(last),
     options: unitOptions(last, [first]),
@@ -99,7 +99,7 @@ function buildQuestions(problem) {
     }
     questions.push({
       key: `path-${i}`,
-      step: 1, title: "Find the pathway",
+      step: 2, title: "Find the pathway",
       ask: `Look at your map. We are at ${label(here)}. Where do we go next?`,
       right: label(next),
       options: unitOptions(next, [here, last]),
@@ -114,9 +114,9 @@ function buildQuestions(problem) {
     });
   }
 
-  // Step 2: how many fraction bars
+  // Step 3: how many fraction bars
   questions.push({
-    step: 2, title: "Count the fraction bars",
+    step: 3, title: "Count the fraction bars",
     ask: "Count the units in your pathway. How many fraction bars do you need?",
     right: String(path.length),
     options: ["1", "2", "3", "4", "5"],
@@ -126,9 +126,9 @@ function buildQuestions(problem) {
     done: (s) => { s.drawn = true; },
   });
 
-  // Step 3: given over 1
+  // Step 4: given over 1
   questions.push({
-    step: 3, title: "Put the given over 1",
+    step: 4, title: "Put the given over 1",
     ask: "What goes on top of the first fraction bar?",
     key: "0-top", slot: "0-top",
     right: givenText(first),
@@ -138,7 +138,7 @@ function buildQuestions(problem) {
     because: "We always start with the given.",
     done: (s) => { s.units["0-top"] = true; s.numbers["0-top"] = true; },
   }, {
-    step: 3, title: "Put the given over 1",
+    step: 4, title: "Put the given over 1",
     ask: "What goes on the bottom of the first fraction bar?",
     key: "0-bottom", slot: "0-bottom",
     right: "1",
@@ -152,13 +152,13 @@ function buildQuestions(problem) {
     done: (s) => { s.numbers["0-bottom"] = true; },
   });
 
-  // Step 4: units, bottom first so they zigzag
+  // Step 5: units, bottom first so they zigzag
   bars.forEach((bar, index) => {
     const n = index + 1;
     const down = path[index];
     const up = path[n];
     questions.push({
-      step: 4, title: "Fill in the units",
+      step: 5, title: "Fill in the units",
       ask: "Zigzag! What unit goes on the bottom of this fraction bar?",
       key: `${n}-bottom-unit`, slot: `${n}-bottom`,
       right: label(down),
@@ -170,7 +170,7 @@ function buildQuestions(problem) {
       because: "It zigzags down from the fraction bar before this one.",
       done: (s) => { s.units[`${n}-bottom`] = true; },
     }, {
-      step: 4, title: "Fill in the units",
+      step: 5, title: "Fill in the units",
       ask: "What unit goes on top of this fraction bar?",
       key: `${n}-top-unit`, slot: `${n}-top`,
       right: label(up),
@@ -187,19 +187,19 @@ function buildQuestions(problem) {
   // Steps 5 and 6: numbers, one whole bar at a time
   bars.forEach((bar, index) => {
     const heading = index === 0
-      ? { step: 5, title: "Match numbers to the units" }
-      : { step: 6, title: "Do it again for the next fraction bar" };
+      ? { step: 6, title: "Match numbers to the units" }
+      : { step: 7, title: "Do it again for the next fraction bar" };
     const talk = bar.use === "ratio"
       ? ratioQuestions(bar, index + 1, path)
       : bigNumberQuestions(bar, index + 1, path);
     questions.push(...talk.map((question) => ({ ...heading, ...question })));
   });
 
-  // Step 7: math
+  // Step 8: math
   const math = mathSteps(problem);
   math.forEach((part, i) => {
     questions.push({
-      step: 7, title: "Do the math",
+      step: 8, title: "Do the math",
       ask: `Find the yellow ${show(part.number)}. Do we multiply or divide?`,
       tip: "Skip the 1s. They do not change the answer.",
       slot: part.slot,
@@ -214,7 +214,7 @@ function buildQuestions(problem) {
 
   const answer = solve(problem);
   questions.push({
-    step: 7, title: "Do the math",
+    step: 8, title: "Do the math",
     ask: "Put the math into your calculator. What do you get?",
     tip: calculatorTip(answer),
     type: "number",
@@ -225,9 +225,9 @@ function buildQuestions(problem) {
     done: (s) => { s.answered = true; },
   });
 
-  // Step 8: units on the answer
+  // Step 9: units on the answer
   questions.push({
-    step: 8, title: "Write your final answer",
+    step: 9, title: "Write your final answer",
     ask: "Your answer needs units. Which units go with it?",
     key: "answer", slot: "answer",
     right: label(last),
