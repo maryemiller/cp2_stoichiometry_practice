@@ -473,6 +473,7 @@ let current = 0;
 let problem, state;
 let questions, misses;
 let startProblem; // each page says how its problems start
+let lastDrawn = []; // what drawPage was last given, to draw it again when the window changes size
 let drawPage; // limiting reactant problems draw two calculations at once
 const finishedProblems = new Set();
 
@@ -507,7 +508,8 @@ function openProblem(index) {
 /* The notes and the fraction bars. */
 function drawWork(units, more, active) {
   if (drawPage) {
-    drawPage(units, more, active);
+    lastDrawn = [units, more, active];
+    drawPage(...lastDrawn);
     return;
   }
   drawPathway(units, more, active);
@@ -697,7 +699,7 @@ function openPage(start) {
   $("next").addEventListener("click", () => openProblem(current + 1));
   $("again").addEventListener("click", () => openProblem(current));
   window.addEventListener("resize", () => {
-    if (drawPage) drawPage();
+    if (drawPage) drawPage(...lastDrawn);
     else if (state.drawn) drawZigzag($("work"), problem);
   });
   const requested = Number(location.hash.slice(1)) - 1;

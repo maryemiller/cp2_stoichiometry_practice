@@ -119,7 +119,7 @@ function formulaBox({ chemical, pieces: list }, i, active, input) {
   box.dataset.formula = i;
   const coefficient = state.coefs[i];
   if (input) box.append(input);
-  else box.append(element("span", `coefficient${active === `coef-${i}` ? " active" : ""}`, coefficient > 1 ? String(coefficient) : ""));
+  else box.append(element("span", `coefficient${active === `coef-${i}` || active === "all-coefs" ? " active" : ""}`, coefficient > 1 ? String(coefficient) : active === "all-coefs" ? "1" : ""));
   const name = element("span", `name${active === `formula-${i}` ? " active" : ""}`);
   name.append(...list.map((piece) => element("span", piece.isIon ? "piece ion" : "piece", piece.text)));
   box.append(name);
@@ -145,7 +145,7 @@ function drawEquation(active) {
     }
     box.append(row);
     if (state.hasList) {
-      const list = element("ul", "counts");
+      const list = element("ul", `counts${active === "all-counts" ? " checking" : ""}`);
       list.append(...problem.units.map((unit) => {
         const counts = state.history[side][unit] || [];
         const item = element("li", active === `count-${side}-${unit}` || active === `counts-${side}` || active === `row-${unit}` ? "active" : "");
@@ -238,7 +238,7 @@ const sideHint = (wrong) => `Check ${wrong.unit} on the ${sideName(wrong.side)}.
 
 const STEPS = [
   "", "List the elements and polyatomic ions", "Count them", "Add 1 coefficient",
-  "Adjust the counts", "Do the counts match?", "Simplify if needed",
+  "Adjust the counts", "Repeat until the counts match",
 ];
 const step = (n) => ({ title: `Step ${n} of 6: ${STEPS[n]}` });
 
@@ -413,14 +413,14 @@ function coefficientQuestions([unit, chemical, number], before, isFirst) {
 function matchQuestion(coefs) {
   const isDone = matches(coefs);
   const off = firstOff(coefs);
-  const yes = "Yes, they all match";
+  const yes = "Yes, I think it is balanced";
   const no = "No, keep going";
   return {
-    ...step(5), ask: "Look at both lists. Do all the counts match?",
+    ...step(5), ask: "Do you think it is balanced yet?", tip: "Look at the counts on both sides.",
     right: isDone ? yes : no, options: [yes, no],
     hint: () => (isDone ? "Check each line. Is the left the same as the right?" : `Look at ${off} on both sides.`),
     strongHint: isDone ? "Every line is the same on both sides." : `${off} is ${countOn(0, off, coefs)} on the left and ${countOn(1, off, coefs)} on the right.`,
-    because: isDone ? "The equation is balanced." : `${off} does not match yet. Repeat steps 3 and 4.`,
+    because: isDone ? "Now check 2 things." : `${off} does not match yet. Repeat steps 3 and 4.`,
     done: (s) => { s.arrows = []; },
   };
 }
@@ -483,21 +483,49 @@ function doubleQuestions(before) {
   };
 }
 
-function simplifyQuestion() {
-  const numbers = problem.answer;
-  return {
-    ...step(6), ask: `The coefficients are ${numbers.join(", ")}. Can we divide them all by the same number?`,
-    tip: "A blank means 1.",
-    right: "No, it is simplified", options: ["No, it is simplified", "Yes, divide by 2", "Yes, divide by 3"],
-    hint: (choice) => {
-      const by = Number(choice.match(/\d/)[0]);
-      const stuck = numbers.find((n) => n % by);
-      return `Try it. Does ${stuck} divide evenly by ${by}?`;
-    },
-    strongHint: numbers.includes(1) ? "There is a 1. We can't make 1 any smaller." : `Look at ${numbers.join(" and ")}. Nothing divides all of them.`,
-    because: "These are the smallest whole numbers.",
+/*
+  The 2 checks at the end of every problem. Students often mix up the coefficients (in front) and
+  the counts (at the bottom), so the wrong answers use the wrong set of numbers.
+*/
+function finalChecks() {
+  const { answer, units } = problem;
+  const front = answer.join(",\u00a0"); // stays on one line
+  const totals = units.map((unit) => countOn(0, unit, answer));
+  const bottom = units.map((unit, i) => `${unit}\u00a0=\u00a0${totals[i]}`).join(", ");
+  const allOnes = answer.every((n) => n === 1);
+
+  const equal = `Yes, both sides have ${bottom}`;
+  const usedFront = allOnes ? `Yes, because ${front} are all the same` : `No, ${front} are not equal`;
+  const isMixed = new Set(totals).size > 1;
+  const usedList = `No, ${units.slice(0, -1).join(", ")} and ${units.at(-1)} have different counts`;
+
+  const share = [2, 3].find((n) => totals.every((total) => total % n === 0));
+  const simple = "No, they are simplified";
+  const usedCounts = share && `Yes, divide ${[...new Set(totals)].join(", ")} by ${share}`;
+
+  return [{
+    title: "Check 1 of 2: The counts", ask: "Are the counts at the bottom equal?",
+    tip: "Counts are the numbers in the lists. Compare the left list to the right list.", slot: "all-counts",
+    right: equal, options: shuffle([equal, usedFront, ...(isMixed ? [usedList] : [])]),
+    hint: (choice) => (choice === usedFront
+      ? `${front} are the coefficients. They go in front. Look at the counts at the bottom.`
+      : `${units[0]} only has to match ${units[0]}. Compare each line on the left to the same line on the right.`),
+    strongHint: `Go line by line. ${units[0]} is ${totals[0]} on the left and ${totals[0]} on the right. Do the rest match too?`,
+    because: "The counts are equal, so the equation is balanced.",
     done: () => {},
-  };
+  }, {
+    title: "Check 2 of 2: The coefficients", ask: "Can you simplify the coefficients?",
+    tip: `Coefficients are the big numbers in front. A blank means 1. They are ${front}.`, slot: "all-coefs",
+    right: simple, options: shuffle([simple, "Yes, divide them all by 2", usedCounts || "Yes, divide them all by 3"]),
+    hint: (choice) => {
+      if (choice === usedCounts) return `${[...new Set(totals)].join(", ")} ${totals.length > 1 && new Set(totals).size > 1 ? "are counts" : "is a count"}. We only simplify the coefficients in front.`;
+      const by = Number(choice.match(/\d/)[0]);
+      return `Try it with ${front}. Does ${answer.find((n) => n % by)} divide evenly by ${by}?`;
+    },
+    strongHint: answer.includes(1) ? "One coefficient is 1. We can't make 1 any smaller." : `Look at ${front}. No number divides all of them.`,
+    because: `The coefficients ${front} are the smallest whole numbers.`,
+    done: () => {},
+  }];
 }
 
 /* ---------- Questions before balancing ---------- */
@@ -574,7 +602,7 @@ function guidedQuestions() {
     questions.push(...next.questions);
     coefs = next.after;
   });
-  questions.push(simplifyQuestion());
+  questions.push(...finalChecks());
   return questions;
 }
 
