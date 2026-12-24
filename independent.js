@@ -4,24 +4,31 @@
 */
 
 let stage; // "path", "units", "numbers", "answer" or "done"
-let misses;
 let chosen; // the pathway the student is building
-let questions;
+let onSolved; // limiting reactant problems use this to go on after each calculation
 
 const question = (key) => questions.find((q) => q.key === key);
 const pathLabels = () => problem.path.map(label);
 
-function startProblem(index) {
+function startIndependent(index) {
   beginProblem(index);
+  startWork();
+  setFeedback("");
+}
+
+function startWork() {
   questions = buildQuestions(problem);
   state = { given: true, unknown: true, units: {}, numbers: {} };
   chosen = [label(problem.path[0])];
   drawMolarMasses();
   goTo("path");
-  setFeedback("");
 }
 
 function goTo(next) {
+  if (next === "done" && onSolved) {
+    onSolved();
+    return;
+  }
   stage = next;
   misses = 0;
   if (stage === "answer") {
@@ -49,10 +56,11 @@ function goTo(next) {
 function finishStage(next, message, kind = "yes") {
   setFeedback(message, kind);
   goTo(next);
-  const target = next === "done" ? $("finish-title") : $("ask");
+  const isOver = !$("finish").hidden;
+  const target = isOver ? $("finish-title") : $("ask");
   target.focus({ preventScroll: true });
   $("feedback").scrollIntoView({ block: "nearest" });
-  (next === "done" ? $("finish") : $("task")).scrollIntoView({ block: "nearest" });
+  (isOver ? $("finish") : $("task")).scrollIntoView({ block: "nearest" });
 }
 
 function setTask(part, ask, tip) {
@@ -152,16 +160,17 @@ function allSpots() {
     const places = bar.top > bar.bottom ? ["top", "bottom"] : ["bottom", "top"];
     places.forEach((place) => list.push({
       id: `${n}-${place}-number`, right: show(bar[place]), help: numberHelp(place),
+      massHelp: question(`${n}-mass`) && show(bar[place]) !== "1" ? `${n}-mass` : undefined,
     }));
   });
   return list;
 }
 
-function dropDown(id, name, options) {
+function dropDown(id, name, options, empty = id.endsWith("unit") ? "unit" : "number") {
   const select = element("select");
   select.id = id;
   select.setAttribute("aria-label", name);
-  select.append(new Option(id.endsWith("unit") ? "unit" : "number", ""));
+  select.append(new Option(empty, ""));
   select.append(...options.map((option) => new Option(option, option)));
   select.addEventListener("change", () => select.classList.remove("wrong"));
   return select;
@@ -171,7 +180,7 @@ function drawBarsTask() {
   if (stage === "units") setTask(2, "Put the given over 1. Then place all the units.", "The units zigzag! We will do the other numbers next.");
   else setTask(3, "Now match the numbers to the units.", "Look at the units in each fraction bar. What number do you need?");
   const toFill = new Set(spots().map(({ id }) => id));
-  const masses = Object.values(problem.molarMasses);
+  const masses = [...Object.values(problem.molarMasses), ...(problem.wrongMasses || [])];
   const numbers = [...new Set([1, 2, 3, 4, problem.given, ...masses, 6.02e23])].sort((a, b) => a - b).map(show);
   const units = [...new Set([...pathLabels(), ...problem.path.flatMap(([, c]) => ["g", "mol", "mc"].map((u) => `${u} ${c}`))])].sort();
   const form = element("form");
@@ -223,9 +232,12 @@ function checkBars() {
     if (isUnits) finishStage("numbers", "Here are the units. The matching colors zigzag down.", "shown");
     else finishStage("answer", "Here are the fraction bars. Follow the zigzag to see how they fit.", "shown");
   });
-  openHelp(wrong[0].help.map(question), () => {
+  // A molar mass that was added up wrong gets its own question.
+  const { id, massHelp, help } = wrong[0];
+  const isWrongMass = massHelp && problem.wrongMasses.map(show).includes($(id).value);
+  openHelp((isWrongMass ? [massHelp] : help).map(question), () => {
     setFeedback("Yes! Now fix the yellow boxes and check again.", "yes");
-    $(wrong[0].id).focus();
+    $(id).focus();
   });
 }
 
@@ -305,4 +317,3 @@ function closeHelp() {
   $("help").hidden = true;
 }
 
-openPage();

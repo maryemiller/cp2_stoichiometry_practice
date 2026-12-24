@@ -1,4 +1,4 @@
-/* Used by both practice pages: the guided questions, the math, and drawing the fraction bars. */
+/* Used by every practice page: the guided questions, the math, and drawing the fraction bars. */
 
 const TOLERANCE = 0.01; // answers within 1% are right
 const UNITS = ["g", "mol", "mc", "atoms"];
@@ -68,6 +68,7 @@ function buildQuestions(problem) {
     hint: () => "Find the number in the question. What comes right after it?",
     strongHint: `The question says ${show(given)} ${first[0]} of ${first[1]}.`,
     because: "The given is the number in the question.",
+    ...problem.givenQuestion, // limiting reactant problems have two givens
     done: (s) => { s.given = true; s.reached = 1; },
   }, {
     step: 1, title: "Identify the given and the unknown",
@@ -192,6 +193,11 @@ function buildQuestions(problem) {
     const talk = bar.use === "ratio"
       ? ratioQuestions(bar, index + 1, path)
       : bigNumberQuestions(bar, index + 1, path);
+    if (bar.use === "mass" && problem.massQuestion) {
+      const isTop = bar.top > bar.bottom;
+      talk[0].because = "Grams and moles means molar mass.";
+      talk.splice(1, 0, problem.massQuestion(path[isTop ? index + 1 : index][1], index + 1));
+    }
     questions.push(...talk.map((question) => ({ ...heading, ...question })));
   });
 
@@ -389,6 +395,8 @@ function mathHint(problem, typed) {
 
 let current = 0;
 let problem, state;
+let questions, misses;
+let startProblem; // each page says how its problems start
 const finishedProblems = new Set();
 
 function beginProblem(index) {
@@ -568,13 +576,15 @@ function setFeedback(message, kind = "", onShowMe) {
 
 function drawFinish() {
   $("finish").hidden = false;
-  $("final-answer").textContent = `${show(solve(problem))} ${label(problem.path[problem.path.length - 1])}`;
+  $("final-answer").hidden = !problem.path; // limiting reactant problems show their blanks instead
+  if (problem.path) $("final-answer").textContent = `${show(solve(problem))} ${label(problem.path[problem.path.length - 1])}`;
   const isLast = current === PROBLEMS.length - 1;
   $("next").hidden = isLast;
   $("last").hidden = !isLast;
 }
 
-function openPage() {
+function openPage(start) {
+  startProblem = start;
   $("next").addEventListener("click", () => openProblem(current + 1));
   $("again").addEventListener("click", () => openProblem(current));
   window.addEventListener("resize", () => { if (state.drawn) drawZigzag(); });

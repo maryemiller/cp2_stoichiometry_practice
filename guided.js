@@ -1,14 +1,20 @@
 /* Guided practice: one small question at a time, following the 9 steps on the home page. */
 
-let questions;
 let position; // the question on the screen
 let furthest; // the first question not answered yet
-let misses;
 let waiting; // feedback to bring back when a student returns from looking back
 
-function startProblem(index) {
+let beforeDraw; // limiting reactant problems use this to switch calculations
+
+const isFinished = () => position === questions.length;
+
+function startGuided(index) {
   beginProblem(index);
-  questions = buildQuestions(problem);
+  askQuestions(buildQuestions(problem));
+}
+
+function askQuestions(list) {
+  questions = list;
   position = 0;
   furthest = 0;
   misses = 0;
@@ -20,22 +26,27 @@ function startProblem(index) {
 function drawAll() {
   // Replay the answers before this question, so looking back shows the work as it was.
   state = { reached: 0, units: {}, numbers: {}, math: 0 };
-  questions.slice(0, position).forEach((question) => question.done(state));
+  if (beforeDraw) beforeDraw();
+  questions.slice(0, position)
+    .filter((question) => question.calculation === (questions[position] || questions.at(-1)).calculation)
+    .forEach((question) => question.done(state));
 
   drawPicker();
-  drawPathway(problem.path.slice(0, state.reached).map(label), state.reached < problem.path.length);
-  drawBars(state.finished ? undefined : questions[position].slot);
+  if (problem.path) {
+    drawPathway(problem.path.slice(0, state.reached).map(label), state.reached < problem.path.length);
+    drawBars(isFinished() ? undefined : questions[position].slot);
+  }
   drawMath();
-  $("ask-box").hidden = Boolean(state.finished);
-  $("finish").hidden = !state.finished;
-  if (state.finished) drawFinish();
+  $("task").hidden = isFinished();
+  $("finish").hidden = !isFinished();
+  if (isFinished()) drawFinish();
   else drawQuestion();
   $("back").hidden = position === 0;
   $("forward").hidden = position === furthest;
 }
 
 function drawMath() {
-  const started = !state.finished && questions[position].step === 8;
+  const started = !isFinished() && questions[position].step === 8;
   $("math").hidden = !started;
   if (!started) return;
   const steps = mathSteps(problem);
@@ -46,8 +57,9 @@ function drawMath() {
 function drawQuestion() {
   const question = questions[position];
   const lookingBack = position < furthest;
-  $("step").textContent = `Step ${question.step} of 9: ${question.title}`;
-  $("progress").value = question.step;
+  $("step").textContent = question.step ? `Step ${question.step} of 9: ${question.title}` : question.title;
+  $("progress").hidden = !question.step;
+  $("progress").value = question.step || 0;
   $("ask").textContent = question.ask;
   $("tip").textContent = question.tip || "";
   $("tip").hidden = !question.tip;
@@ -111,11 +123,10 @@ function look(change) {
 }
 
 function moveTo() {
-  (state.finished ? $("finish-title") : $("ask")).focus({ preventScroll: true });
+  (isFinished() ? $("finish-title") : $("ask")).focus({ preventScroll: true });
   $("feedback").scrollIntoView({ block: "nearest" });
   $("arrows").scrollIntoView({ block: "nearest" });
 }
 
 $("back").addEventListener("click", () => look(-1));
 $("forward").addEventListener("click", () => look(1));
-openPage();
