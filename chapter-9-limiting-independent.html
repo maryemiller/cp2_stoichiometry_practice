@@ -38,29 +38,10 @@
         <p id="level"></p>
         <h2 id="question" class="question" tabindex="-1"></h2>
         <p id="equation"></p>
-        <p id="goal">Find the LR, the EX and the max amount of product.</p>
-
-        <div id="results"></div>
-
-        <div id="calculation">
-        <h3 id="reactant"></h3>
-        <div class="notes">
-          <p><strong>Given:</strong> <span id="given"></span></p>
-          <p><strong>Unknown:</strong> <span id="unknown"></span></p>
-          <div id="pathway"><strong>Pathway:</strong> <ol id="path"></ol></div>
-        </div>
-
-        <div id="work">
-          <div id="bars-scroll" tabindex="0" role="group" aria-label="Fraction bars">
-            <div id="bars-inner">
-              <svg id="zigzag" aria-hidden="true"></svg>
-              <div id="bars"></div>
-            </div>
-          </div>
-          <div id="answer-row"></div>
-        </div>
-        </div>
-
+        <p id="goal"></p>
+        <div id="table"></div>
+        <div id="notes" class="notes"></div>
+        <div id="rows"></div>
         <dl id="blanks"></dl>
 
         <div id="feedback" class="feedback" role="status"></div>
@@ -76,10 +57,7 @@
           <p id="step"></p>
           <h3 id="ask" tabindex="-1"></h3>
           <p id="tip"></p>
-          <details id="masses">
-            <summary>Need a molar mass?</summary>
-            <ul id="mass-list"></ul>
-          </details>
+          <details id="masses" hidden></details>
           <div id="work-area"></div>
         </section>
 

@@ -4,7 +4,7 @@ const TOLERANCE = 0.01; // answers within 1% are right
 const UNITS = ["g", "mol", "mc", "atoms"];
 
 const $ = (id) => document.getElementById(id);
-const label = ([unit, chemical]) => `${unit} ${chemical}`;
+const label = ([unit, chemical]) => (chemical ? `${unit} ${chemical}` : unit);
 const same = (a, b) => label(a) === label(b);
 const isScientific = (n) => n >= 1e6;
 
@@ -13,10 +13,22 @@ function parts(n) {
   return { front: String(Number(front)), power: String(Number(power)) };
 }
 
+const raise = (power) => [...String(power)].map((d) => (d === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[d])).join("");
+
 function show(n) {
+  // Metric conversions keep their powers of 10, such as 10⁻², the way they look on the map.
+  if (problem?.isMetric && n !== 1 && Number.isInteger(Math.log10(n))) return `10${raise(Math.log10(n))}`;
+  if (n < 1) return String(Number(n.toPrecision(4)));
   if (!isScientific(n)) return String(Number(n.toFixed(2)));
   const { front, power } = parts(n);
-  return `${front} × 10${[...power].map((d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]).join("")}`;
+  return `${front} × 10${raise(power)}`;
+}
+
+/* The final answer. Chapter 2 rounds to 3 significant figures. */
+function showAnswerNumber(calc) {
+  const answer = solve(calc);
+  if (!calc.sigFigs) return show(answer);
+  return answer < 100 ? answer.toPrecision(calc.sigFigs) : String(Number(answer.toPrecision(calc.sigFigs)));
 }
 
 function shuffle(list) {
@@ -53,7 +65,7 @@ function buildQuestions(problem) {
   const first = path[0];
   const last = path[path.length - 1];
   const chemicals = [...new Set(path.map(([, chemical]) => chemical))];
-  const everyUnit = chemicals.flatMap((c) => UNITS.slice(0, chemicals.length > 1 ? 3 : 4).map((u) => [u, c]));
+  const everyUnit = problem.unitBank ? problem.unitBank.map((unit) => [unit, ""]) : chemicals.flatMap((c) => UNITS.slice(0, chemicals.length > 1 ? 3 : 4).map((u) => [u, c]));
   const unitOptions = (right, close = []) =>
     choices(label(right), [...close.map(label), ...shuffle(everyUnit).map(label)]);
   const questions = [];
@@ -80,6 +92,7 @@ function buildQuestions(problem) {
       : "Find the words “How many” in the question. What comes next?",
     strongHint: `The question asks: How many ${last[0]} of ${last[1]}?`,
     because: "The unknown is what the question asks for.",
+    ...problem.unknownQuestion,
     done: (s) => { s.unknown = true; },
   });
 
@@ -88,7 +101,9 @@ function buildQuestions(problem) {
     const next = path[i];
     const switching = here[1] !== next[1];
     let hint, strongHint;
-    if (switching) {
+    if (problem.pathHints) {
+      [hint, strongHint] = problem.pathHints(here[0], next[0]);
+    } else if (switching) {
       hint = `You are at ${label(here)}. Now switch to the chemical in the unknown.`;
       strongHint = `Stay on mol. Switch from ${here[1]} to ${next[1]}.`;
     } else if (next[0] === "mol") {
@@ -190,14 +205,8 @@ function buildQuestions(problem) {
     const heading = index === 0
       ? { step: 6, title: "Match numbers to the units" }
       : { step: 7, title: "Do it again for the next fraction bar" };
-    const talk = bar.use === "ratio"
-      ? ratioQuestions(bar, index + 1, path)
-      : bigNumberQuestions(bar, index + 1, path);
-    if (bar.use === "mass" && problem.massQuestion) {
-      const isTop = bar.top > bar.bottom;
-      talk[0].because = "Grams and moles means molar mass.";
-      talk.splice(1, 0, problem.massQuestion(path[isTop ? index + 1 : index][1], index + 1));
-    }
+    const ask = { ratio: ratioQuestions, factor: (...all) => factorQuestions(...all) }[bar.use] || bigNumberQuestions;
+    const talk = ask(bar, index + 1, path);
     questions.push(...talk.map((question) => ({ ...heading, ...question })));
   });
 
@@ -222,12 +231,12 @@ function buildQuestions(problem) {
   questions.push({
     step: 8, title: "Do the math",
     ask: "Put the math into your calculator. What do you get?",
-    tip: calculatorTip(answer),
+    tip: calculatorTip(problem),
     type: "number",
-    right: answer,
+    right: answer, text: showAnswerNumber(problem),
     hint: (typed) => mathHint(problem, typed),
     strongHint: "Clear your calculator. Type the math slowly, one part at a time, from left to right. Then press =.",
-    because: isScientific(answer) || Math.abs(answer - Number(show(answer))) > 1e-9
+    because: isScientific(answer) || Math.abs(answer - Number(showAnswerNumber(problem))) > 1e-9
       ? "This is what the calculator shows, rounded."
       : "This is what the calculator shows.",
     done: (s) => { s.answered = true; },
@@ -397,6 +406,7 @@ let current = 0;
 let problem, state;
 let questions, misses;
 let startProblem; // each page says how its problems start
+let drawPage; // limiting reactant problems draw two calculations at once
 const finishedProblems = new Set();
 
 function beginProblem(index) {
@@ -426,22 +436,37 @@ function openProblem(index) {
   $("question").focus();
 }
 
+/* The notes and the fraction bars. */
+function drawWork(units, more, active) {
+  if (drawPage) {
+    drawPage(units, more, active);
+    return;
+  }
+  drawPathway(units, more);
+  drawBars($("work"), problem, state, active);
+}
+
 /* Shows the units so far, with a "?" when there are more to find. */
 function drawPathway(units, more) {
   const { path, given } = problem;
   $("given").textContent = state.given ? `${show(given)} ${label(path[0])}` : "?";
   $("unknown").textContent = state.unknown ? label(path[path.length - 1]) : "?";
   $("pathway").hidden = !state.unknown;
-  const boxes = units.map((unit, i) => element("li", `unit color-${i % 4}`, unit));
-  if (more) boxes.push(element("li", "unit empty", "?"));
-  $("path").replaceChildren(...boxes);
+  $("path").replaceChildren(...pathBoxes(units, more));
 }
 
-/* active is the slot to highlight, if any. */
-function drawBars(active) {
-  const { path, bars, given } = problem;
-  $("work").hidden = !state.drawn;
+function pathBoxes(units, more) {
+  const boxes = units.map((unit, i) => element("li", `unit color-${i % 4}`, unit));
+  if (more) boxes.push(element("li", "unit empty", "?"));
+  return boxes;
+}
+
+/* Draws one calculation inside a .work area. active is the slot to highlight, if any. */
+function drawBars(work, calc, state, active) {
+  const { path, bars, given } = calc;
+  work.hidden = !state.drawn;
   if (!state.drawn) return;
+  const find = (name) => work.querySelector(name);
 
   const cell = (slot, number, unitIndex) => {
     const box = element("span", `cell${slot === active ? " active" : ""}`);
@@ -462,19 +487,19 @@ function drawBars(active) {
     else bar.append(cell(`${i}-top`, bars[i - 1].top, i), cell(`${i}-bottom`, bars[i - 1].bottom, i - 1));
     row.push(bar);
   });
-  $("bars").replaceChildren(...row);
+  find(".bars").replaceChildren(...row);
 
-  $("answer-row").hidden = !state.answered;
+  find(".answer-row").hidden = !state.answered;
   if (state.answered) {
     const answer = element("span", `answer${active === "answer" ? " active" : ""}`);
-    answer.append(element("span", "number", show(solve(problem))));
+    answer.append(element("span", "number", showAnswerNumber(calc)));
     if (state.finished) answer.append(element("span", `unit color-${path.length - 1}`, label(path[path.length - 1])));
-    $("answer-row").replaceChildren(element("span", "sign", "="), answer);
+    find(".answer-row").replaceChildren(element("span", "sign", "="), answer);
   }
-  drawZigzag();
+  drawZigzag(work, calc);
 
-  const target = $("bars").querySelector(".active");
-  const box = $("bars-scroll");
+  const target = find(".bars .active");
+  const box = find(".bars-scroll");
   if (target && box.scrollWidth > box.clientWidth) {
     const offset = target.getBoundingClientRect().left - box.getBoundingClientRect().left;
     box.scrollLeft += offset - box.clientWidth / 2 + target.offsetWidth / 2;
@@ -482,13 +507,13 @@ function drawBars(active) {
 }
 
 /* A line from the top of each bar down to the same unit on the next fraction bar. */
-function drawZigzag() {
-  const svg = $("zigzag");
-  const frame = $("bars-inner").getBoundingClientRect();
+function drawZigzag(work, calc) {
+  const svg = work.querySelector(".zigzag");
+  const frame = work.querySelector(".bars-inner").getBoundingClientRect();
   svg.replaceChildren();
-  problem.bars.forEach((_, i) => {
-    const from = $("bars").querySelector(`[data-slot="${i}-top"] .unit`);
-    const to = $("bars").querySelector(`[data-slot="${i + 1}-bottom"] .unit`);
+  calc.bars.forEach((_, i) => {
+    const from = work.querySelector(`[data-slot="${i}-top"] .unit`);
+    const to = work.querySelector(`[data-slot="${i + 1}-bottom"] .unit`);
     if (!from || !to) return;
     const a = from.getBoundingClientRect();
     const b = to.getBoundingClientRect();
@@ -520,6 +545,12 @@ function drawChoices(area, question, onRight, onMiss) {
   }));
 }
 
+/* The number typed in a box, or NaN. */
+function readNumber(box) {
+  const text = box.value.replace(/[\s,]/g, "");
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
+}
+
 /* A box for a calculator answer, with a second box for the power of 10 when needed. */
 function numberForm(right, extra, onSubmit) {
   const form = element("form", "number-form");
@@ -546,19 +577,16 @@ function numberForm(right, extra, onSubmit) {
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const read = (box) => {
-      const text = box.value.replace(/[\s,]/g, "");
-      return /^-?(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
-    };
-    const typed = read(main) * (power ? 10 ** read(power) : 1);
+    const typed = readNumber(main) * (power ? 10 ** readNumber(power) : 1);
     if (Number.isNaN(typed)) setFeedback(power ? "Type a number in both boxes." : "Type a number in the box.", "hint");
     else onSubmit(typed);
   });
   return form;
 }
 
-function calculatorTip(answer) {
-  return isScientific(answer)
+function calculatorTip(calc) {
+  if (calc.tip) return calc.tip;
+  return isScientific(solve(calc))
     ? "Type 6.02 × 10²³ as 6.02 EE 23. Some calculators have an EXP button instead. If you see 5E23, that means 5 × 10²³."
     : "You can round to 2 decimal places.";
 }
@@ -577,7 +605,7 @@ function setFeedback(message, kind = "", onShowMe) {
 function drawFinish() {
   $("finish").hidden = false;
   $("final-answer").hidden = !problem.path; // limiting reactant problems show their blanks instead
-  if (problem.path) $("final-answer").textContent = `${show(solve(problem))} ${label(problem.path[problem.path.length - 1])}`;
+  if (problem.path) $("final-answer").textContent = `${showAnswerNumber(problem)} ${label(problem.path[problem.path.length - 1])}`;
   const isLast = current === PROBLEMS.length - 1;
   $("next").hidden = isLast;
   $("last").hidden = !isLast;
@@ -587,7 +615,10 @@ function openPage(start) {
   startProblem = start;
   $("next").addEventListener("click", () => openProblem(current + 1));
   $("again").addEventListener("click", () => openProblem(current));
-  window.addEventListener("resize", () => { if (state.drawn) drawZigzag(); });
+  window.addEventListener("resize", () => {
+    if (drawPage) drawPage();
+    else if (state.drawn) drawZigzag($("work"), problem);
+  });
   const requested = Number(location.hash.slice(1)) - 1;
   startProblem(PROBLEMS[requested] ? requested : 0);
   $("app").hidden = false;

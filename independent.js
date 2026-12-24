@@ -5,7 +5,8 @@
 
 let stage; // "path", "units", "numbers", "answer" or "done"
 let chosen; // the pathway the student is building
-let onSolved; // limiting reactant problems use this to go on after each calculation
+let beforeStage; // limiting reactant problems use this to move between two calculations
+let partName = (part) => `Part ${part} of 4`;
 
 const question = (key) => questions.find((q) => q.key === key);
 const pathLabels = () => problem.path.map(label);
@@ -25,10 +26,7 @@ function startWork() {
 }
 
 function goTo(next) {
-  if (next === "done" && onSolved) {
-    onSolved();
-    return;
-  }
+  if (beforeStage && beforeStage(next)) return;
   stage = next;
   misses = 0;
   if (stage === "answer") {
@@ -42,10 +40,9 @@ function goTo(next) {
   }
   closeHelp();
   drawPicker();
-  drawPathway(chosen, stage === "path");
-  drawBars();
+  drawWork(chosen, stage === "path");
   $("task").hidden = stage === "done";
-  $("masses").hidden = stage !== "numbers";
+  $("masses").hidden = stage !== "numbers" || !problem.molarMasses;
   $("finish").hidden = stage !== "done";
   if (stage === "path") drawPathTask();
   if (stage === "units" || stage === "numbers") drawBarsTask();
@@ -64,7 +61,7 @@ function finishStage(next, message, kind = "yes") {
 }
 
 function setTask(part, ask, tip) {
-  $("step").textContent = `Part ${part} of 4`;
+  $("step").textContent = partName(part);
   $("ask").textContent = ask;
   $("tip").textContent = tip;
 }
@@ -76,23 +73,28 @@ function button(text, className, onClick) {
   return node;
 }
 
+/* Every unit a student can pick. */
+function unitBank() {
+  const chemicals = [...new Set(problem.path.map(([, chemical]) => chemical))];
+  return problem.unitBank || chemicals.flatMap((c) => ["g", "mol", "mc"].map((u) => `${u} ${c}`));
+}
+
 /* ---------- Part 1: pathway ---------- */
 
 function drawPathTask() {
   setTask(1, "Build your pathway.", "Look at your map. Tap the units in order. Stop when you get to the unknown.");
-  const chemicals = [...new Set(problem.path.map(([, chemical]) => chemical))];
-  const units = chemicals.flatMap((c) => ["g", "mol", "mc"].map((u) => `${u} ${c}`));
+  const units = unitBank();
   const bank = element("div", "bank");
   bank.append(...units.map((unit) => button(unit, "choice", () => {
     if (chosen.length < 6) chosen.push(unit);
-    drawPathway(chosen, true);
+    drawWork(chosen, true);
   })));
   const actions = element("div", "actions");
   actions.append(
     button("Check my pathway", "button", checkPath),
     button("Undo", "button plain", () => {
       if (chosen.length > 1) chosen.pop();
-      drawPathway(chosen, true);
+      drawWork(chosen, true);
     }),
   );
   $("work-area").replaceChildren(bank, actions);
@@ -110,7 +112,7 @@ function checkPath() {
   const tooLong = i === right.length;
   const unfinished = i === chosen.length;
   chosen = chosen.slice(0, i); // keep the part that is right
-  drawPathway(chosen, true);
+  drawWork(chosen, true);
   let message = "Not yet. The first part is right. Let's look at the next unit.";
   if (i === 1 && !unfinished) message = "Not yet. Let's look at the first move.";
   if (unfinished) message = "Good so far, but you are not at the unknown yet.";
@@ -122,7 +124,7 @@ function checkPath() {
   if (!tooLong) {
     openHelp([question(`path-${i}`)], () => {
       chosen.push(right[i]);
-      drawPathway(chosen, true);
+      drawWork(chosen, true);
       setFeedback(i + 1 === right.length ? "Yes! Now check your pathway." : "Yes! Now keep going.", "yes");
     });
   }
@@ -150,8 +152,8 @@ function allSpots() {
   ];
   bars.forEach((bar, index) => {
     const n = index + 1;
-    const numberHelp = (place) => (question(`${n}-${place}-number`)
-      ? [`${n}-${place}-number`] : [`${n}-which`, `${n}-where`]);
+    const numberHelp = (place) => (bar.use !== "factor" && question(`${n}-${place}-number`)
+      ? [`${n}-${place}-number`] : [`${n}-which`, question(`${n}-where`) ? `${n}-where` : `${n}-${place}-number`]);
     list.push(
       { id: `${n}-bottom-unit`, right: label(path[index]), help: [`${n}-bottom-unit`] },
       { id: `${n}-top-unit`, right: label(path[n]), help: [`${n}-top-unit`] },
@@ -160,7 +162,6 @@ function allSpots() {
     const places = bar.top > bar.bottom ? ["top", "bottom"] : ["bottom", "top"];
     places.forEach((place) => list.push({
       id: `${n}-${place}-number`, right: show(bar[place]), help: numberHelp(place),
-      massHelp: question(`${n}-mass`) && show(bar[place]) !== "1" ? `${n}-mass` : undefined,
     }));
   });
   return list;
@@ -178,11 +179,11 @@ function dropDown(id, name, options, empty = id.endsWith("unit") ? "unit" : "num
 
 function drawBarsTask() {
   if (stage === "units") setTask(2, "Put the given over 1. Then place all the units.", "The units zigzag! We will do the other numbers next.");
-  else setTask(3, "Now match the numbers to the units.", "Look at the units in each fraction bar. What number do you need?");
+  else setTask(3, "Now match the numbers to the units.", `Look at the units in each fraction bar. ${problem.numbersTip || "What number do you need?"}`);
   const toFill = new Set(spots().map(({ id }) => id));
-  const masses = [...Object.values(problem.molarMasses), ...(problem.wrongMasses || [])];
-  const numbers = [...new Set([1, 2, 3, 4, problem.given, ...masses, 6.02e23])].sort((a, b) => a - b).map(show);
-  const units = [...new Set([...pathLabels(), ...problem.path.flatMap(([, c]) => ["g", "mol", "mc"].map((u) => `${u} ${c}`))])].sort();
+  const bankNumbers = problem.numberBank || [2, 3, 4, ...Object.values(problem.molarMasses), 6.02e23];
+  const numbers = [...new Set([1, problem.given, ...bankNumbers])].sort((a, b) => a - b).map(show);
+  const units = [...new Set([...pathLabels(), ...unitBank()])].sort();
   const form = element("form");
   const row = element("div", "fill-bars");
   problem.path.forEach((_, n) => {
@@ -232,16 +233,14 @@ function checkBars() {
     if (isUnits) finishStage("numbers", "Here are the units. The matching colors zigzag down.", "shown");
     else finishStage("answer", "Here are the fraction bars. Follow the zigzag to see how they fit.", "shown");
   });
-  // A molar mass that was added up wrong gets its own question.
-  const { id, massHelp, help } = wrong[0];
-  const isWrongMass = massHelp && problem.wrongMasses.map(show).includes($(id).value);
-  openHelp((isWrongMass ? [massHelp] : help).map(question), () => {
+  openHelp(wrong[0].help.map(question), () => {
     setFeedback("Yes! Now fix the yellow boxes and check again.", "yes");
-    $(id).focus();
+    $(wrong[0].id).focus();
   });
 }
 
 function drawMolarMasses() {
+  if (!problem.molarMasses) return;
   $("mass-list").replaceChildren(...Object.entries(problem.molarMasses)
     .map(([chemical, mass]) => element("li", "", `${chemical} = ${mass.toFixed(2)} g`)));
   $("masses").open = false;
@@ -252,7 +251,7 @@ function drawMolarMasses() {
 function drawAnswerTask() {
   const answer = solve(problem);
   const last = pathLabels().at(-1);
-  setTask(4, "Do the math. Write your final answer with units.", `Multiply the tops. Divide the bottoms. ${calculatorTip(answer)}`);
+  setTask(4, "Do the math. Write your final answer with units.", `Multiply the tops. Divide the bottoms. ${calculatorTip(problem)}`);
   const units = dropDown("answer-unit", "Units for your answer", [...new Set(pathLabels())].sort());
   $("work-area").replaceChildren(numberForm(answer, units, (typed) => {
     if (!units.value) {

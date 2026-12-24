@@ -4,8 +4,9 @@ let position; // the question on the screen
 let furthest; // the first question not answered yet
 let waiting; // feedback to bring back when a student returns from looking back
 
-let beforeDraw; // limiting reactant problems use this to switch calculations
+let replay; // limiting reactant problems use this to switch calculations
 
+const newState = () => ({ reached: 0, units: {}, numbers: {}, math: 0 });
 const isFinished = () => position === questions.length;
 
 function startGuided(index) {
@@ -25,17 +26,20 @@ function askQuestions(list) {
 
 function drawAll() {
   // Replay the answers before this question, so looking back shows the work as it was.
-  state = { reached: 0, units: {}, numbers: {}, math: 0 };
-  if (beforeDraw) beforeDraw();
-  questions.slice(0, position)
-    .filter((question) => question.calculation === (questions[position] || questions.at(-1)).calculation)
-    .forEach((question) => question.done(state));
+  const answered = questions.slice(0, position);
+  if (replay) {
+    replay(answered);
+  } else {
+    state = newState();
+    answered.forEach((question) => question.done(state));
+  }
 
   drawPicker();
-  if (problem.path) {
-    drawPathway(problem.path.slice(0, state.reached).map(label), state.reached < problem.path.length);
-    drawBars(isFinished() ? undefined : questions[position].slot);
-  }
+  drawWork(
+    problem.path?.slice(0, state.reached).map(label),
+    state.reached < problem.path?.length,
+    questions[position]?.slot,
+  );
   drawMath();
   $("task").hidden = isFinished();
   $("finish").hidden = !isFinished();
@@ -57,7 +61,7 @@ function drawMath() {
 function drawQuestion() {
   const question = questions[position];
   const lookingBack = position < furthest;
-  $("step").textContent = question.step ? `Step ${question.step} of 9: ${question.title}` : question.title;
+  $("step").textContent = question.step ? `Step ${question.step} of 9${question.reactant ? ` for ${question.reactant}` : ""}: ${question.title}` : question.title;
   $("progress").hidden = !question.step;
   $("progress").value = question.step || 0;
   $("ask").textContent = question.ask;
@@ -66,7 +70,7 @@ function drawQuestion() {
 
   const area = $("answers");
   if (lookingBack) {
-    const options = question.options || [show(question.right)];
+    const options = question.options || [question.text];
     area.replaceChildren(...options.map((option) => {
       const isRight = !question.options || option === question.right;
       return element("div", `choice past${isRight ? " right" : ""}`, isRight ? `✓ ${option}` : option);
@@ -89,8 +93,8 @@ function miss(choice) {
 }
 
 function showAnswer() {
-  const { right, because } = questions[position];
-  advance(`The answer is ${typeof right === "number" ? show(right) : right}. ${because}`, "shown");
+  const { right, text = right, because } = questions[position];
+  advance(`The answer is ${text}. ${because}`, "shown");
 }
 
 function correct() {
